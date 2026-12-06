@@ -1,0 +1,39 @@
+[gd_resource type="SpriteFrames" format=3 uid="uid://c0q70dnvov4tm"]
+
+[ext_resource type="Texture2D" uid="uid://de1ikm51xumug" path="res://assets/sprites/effects/thief_critical_vfx_sheet_64x64.png" id="1_sheet"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_blade"]
+atlas = ExtResource("1_sheet")
+region = Rect2(64, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_blade_break"]
+atlas = ExtResource("1_sheet")
+region = Rect2(192, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_sparks"]
+atlas = ExtResource("1_sheet")
+region = Rect2(64, 64, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_fade"]
+atlas = ExtResource("1_sheet")
+region = Rect2(128, 64, 64, 64)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_blade")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_blade_break")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_sparks")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_fade")
+}],
+"loop": 0,
+"name": &"impact",
+"speed": 14.0
+}]

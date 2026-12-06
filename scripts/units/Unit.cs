@@ -16,7 +16,6 @@ public partial class Unit : Node2D
     // статусы юнита
     private List<StatusInstance> _statuses = new();
 
-    private Sprite2D _visual;
     private Sprite2D _selectionFrame;
 
     private Sprite2D _teamFrame;
@@ -37,9 +36,7 @@ public partial class Unit : Node2D
             CurrentHealth = Data.MaxHealth;
         }
 
-        // Подписываемся на окончание анимации
-        _anim.AnimationFinished += OnAnimationFinished;
-        _anim.Play("idle");
+        PlayIdleAnimation();
     }
 
     public void SetTeamFrameVisible(bool visible, Color? color = null)
@@ -50,11 +47,11 @@ public partial class Unit : Node2D
             _teamFrame.SelfModulate = color.Value;
     }
 
-    public void MoveTo(Vector2I newCell, Vector2 worldPosition)
+    public void MoveTo(Vector2I newCell, Vector2 globalPosition)
     {
         var oldCell = GridPosition;
         GridPosition = newCell;
-        Position = worldPosition;
+        GlobalPosition = globalPosition;
         UnitMoved?.Invoke(this, oldCell, newCell);
     }
 
@@ -145,24 +142,13 @@ public partial class Unit : Node2D
             passive.OnTurnStart(this);
     }
 
-    private void OnAnimationFinished()
+    public void FaceCell(Vector2I cell)
     {
-        // Когда анимация атаки заканчивается, возвращаемся в стойку
-        if (_anim.Animation == "attack")
-        {
-            _anim.Play("idle");
-        }
+        if (cell.X != GridPosition.X)
+            _anim.FlipH = cell.X < GridPosition.X;
     }
 
-    public void PlayAttackAnimation()
-    {
-        if (_anim.SpriteFrames.HasAnimation("attack"))
-        {
-            _anim.Play("attack");
-        }
-    }
-
-    public void PlayIdleAnimation()
+    private void PlayIdleAnimation()
     {
         if (_anim.SpriteFrames.HasAnimation("idle"))
         {
@@ -170,14 +156,78 @@ public partial class Unit : Node2D
         }
     }
 
-    public async Task PlayAttackAnimationAsync()
+    public Task<bool> PlayAttackAnimationAsync() => PlayActionAnimationAsync("attack");
+
+    public async Task<bool> PlayActionAnimationAsync(string animation, int impactFrame = 0, Action onImpact = null)
     {
-        if (_anim.SpriteFrames.HasAnimation("attack"))
+        var frames = _anim.SpriteFrames;
+        if (string.IsNullOrWhiteSpace(animation))
         {
-            _anim.Play("attack");
-            GD.Print("there 2");
-            // Ждём, пока анимация не закончится
-            await ToSignal(_anim, AnimatedSprite2D.SignalName.AnimationFinished);
+            onImpact?.Invoke();
+            return true;
+        }
+
+        if (!frames.HasAnimation(animation) || frames.GetFrameCount(animation) == 0
+            || frames.GetAnimationSpeed(animation) <= 0 || _anim.SpeedScale <= 0)
+        {
+            GD.PushWarning($"{Data.UnitName}: анимация «{animation}» недоступна.");
+            onImpact?.Invoke();
+            return true;
+        }
+
+        int frame = Mathf.Clamp(impactFrame, 0, frames.GetFrameCount(animation) - 1);
+        if (onImpact != null && frame != impactFrame)
+            GD.PushWarning($"{Data.UnitName}: кадр {impactFrame} вне анимации «{animation}», используется кадр {frame}.");
+
+        var completed = new TaskCompletionSource<bool>();
+        bool applied = false;
+        bool exiting = false;
+
+        void ApplyImpact()
+        {
+            if (applied || onImpact == null) return;
+            applied = true;
+            try { onImpact(); }
+            catch (Exception exception) { completed.TrySetException(exception); }
+        }
+
+        void OnFrameChanged()
+        {
+            if (_anim.Animation == animation && _anim.Frame >= frame)
+                ApplyImpact();
+        }
+
+        void OnPlaybackEnded()
+        {
+            ApplyImpact();
+            completed.TrySetResult(true);
+        }
+
+        void OnVisualExiting()
+        {
+            exiting = true;
+            completed.TrySetResult(false);
+        }
+
+        _anim.Stop();
+        _anim.FrameChanged += OnFrameChanged;
+        _anim.AnimationFinished += OnPlaybackEnded;
+        _anim.AnimationLooped += OnPlaybackEnded;
+        _anim.TreeExiting += OnVisualExiting;
+
+        try
+        {
+            _anim.Play(animation);
+            OnFrameChanged(); // Первый кадр может не вызвать FrameChanged.
+            return await completed.Task;
+        }
+        finally
+        {
+            _anim.FrameChanged -= OnFrameChanged;
+            _anim.AnimationFinished -= OnPlaybackEnded;
+            _anim.AnimationLooped -= OnPlaybackEnded;
+            _anim.TreeExiting -= OnVisualExiting;
+            if (!exiting) PlayIdleAnimation();
         }
     }
 }

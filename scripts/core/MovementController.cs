@@ -5,12 +5,12 @@ public class MovementController
 {
     private UnitManager _unitManager;
     private TurnManager _turnManager;
-    private TileMapLayer _grid;
+    private Grid _grid;
     private int _mapWidth, _mapHeight;
 
     public enum MoveResult { Success, NotEnoughAP, Unreachable, CellOccupied, Stunned }
 
-    public MovementController(UnitManager unitManager, TurnManager turnManager, TileMapLayer grid, int mapWidth, int mapHeight)
+    public MovementController(UnitManager unitManager, TurnManager turnManager, Grid grid, int mapWidth, int mapHeight)
     {
         _unitManager = unitManager;
         _turnManager = turnManager;
@@ -65,8 +65,7 @@ public class MovementController
         if (apCost > _turnManager.CurrentAP) return MoveResult.NotEnoughAP;
         if (!_turnManager.TrySpendAP(apCost)) return MoveResult.NotEnoughAP;
 
-        Vector2 worldPos = _grid.ToGlobal(_grid.MapToLocal(targetCell));
-        unit.MoveTo(targetCell, worldPos);
+        unit.MoveTo(targetCell, _grid.CellCenterGlobal(targetCell));
         return MoveResult.Success;
     }
 

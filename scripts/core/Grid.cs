@@ -132,7 +132,7 @@ public partial class Grid : TileMapLayer
 
     public override void _Process(double delta)
     {
-        if (_selection.Mode != InteractionMode.Ability || _selection.SelectedAbility == null || _selection.SelectedUnit == null)
+        if (_busy || _selection.Mode != InteractionMode.Ability || _selection.SelectedAbility == null || _selection.SelectedUnit == null)
         {
             _highlight.ClearPreview();
             return;
@@ -223,7 +223,7 @@ public partial class Grid : TileMapLayer
             _selection.Deselect();
     }
 
-    private void HandleAbilityClick(Vector2I cell, Unit targetUnit)
+    private async void HandleAbilityClick(Vector2I cell, Unit targetUnit)
     {
         var caster = _selection.SelectedUnit;
         var ability = _selection.SelectedAbility;
@@ -263,11 +263,18 @@ public partial class Grid : TileMapLayer
                 break;
         }
 
-        var result = _ability.TryUseAbility(caster, targetUnit, ability, cell, this);
+        AbilityController.AbilityResult result;
+        _busy = true;
+        try { result = await _ability.TryUseAbility(caster, targetUnit, ability, cell, this); }
+        catch (System.Exception e) { GD.PushError($"Ability failed: {e}"); return; }
+        finally { _busy = false; }
+
+        if (!IsInsideTree()) return;
 
         switch (result)
         {
             case AbilityController.AbilityResult.Success:
+            case AbilityController.AbilityResult.Interrupted:
                 _selection.Deselect();
                 break;
             case AbilityController.AbilityResult.NotEnoughAP:

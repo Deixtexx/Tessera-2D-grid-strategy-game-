@@ -1,0 +1,73 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/units/mage_idle_sheet_64x64.png" id="1_mage"]
+[ext_resource type="Texture2D" path="res://assets/sprites/units/mage_attack_sheet_64x64.png" id="2_attack"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_mage_0"]
+atlas = ExtResource("1_mage")
+region = Rect2(0, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_mage_1"]
+atlas = ExtResource("1_mage")
+region = Rect2(64, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_mage_2"]
+atlas = ExtResource("1_mage")
+region = Rect2(128, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_mage_3"]
+atlas = ExtResource("1_mage")
+region = Rect2(192, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_attack_0"]
+atlas = ExtResource("2_attack")
+region = Rect2(0, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_attack_1"]
+atlas = ExtResource("2_attack")
+region = Rect2(64, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_attack_2"]
+atlas = ExtResource("2_attack")
+region = Rect2(128, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_attack_3"]
+atlas = ExtResource("2_attack")
+region = Rect2(192, 0, 64, 64)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_attack_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_attack_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_attack_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_attack_3")
+}],
+"loop": false,
+"name": &"attack",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_mage_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_mage_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_mage_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_mage_3")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 5.0
+}]
