@@ -23,6 +23,9 @@ public partial class UnitData : Resource
     // --- Атака ---
     [Export] public int AttackDamage { get; set; } = 10;
     [Export] public int AttackAPCost { get; set; } = 3;
+    // -1 — урон после завершения анимации, 0 — первый кадр.
+    [Export(PropertyHint.Range, "-1,30,1,or_greater")]
+    public int AttackImpactFrame { get; set; } = -1;
     [Export] public int MaxHealth { get; set; } = 30;
 
     // Паттерн атаки: смещения относительно позиции юнита

@@ -1,0 +1,125 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/TowerAmbience.cs" id="1_ambience"]
+[ext_resource type="Texture2D" path="res://assets/sprites/castle_royal_flag_sheet.png" id="2_flag"]
+[ext_resource type="Texture2D" path="res://assets/sprites/castle_raven_sheet.png" id="3_raven"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_flag0"]
+atlas = ExtResource("2_flag")
+region = Rect2(0, 0, 104, 112)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_flag1"]
+atlas = ExtResource("2_flag")
+region = Rect2(104, 0, 104, 112)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_flag2"]
+atlas = ExtResource("2_flag")
+region = Rect2(208, 0, 104, 112)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_flag3"]
+atlas = ExtResource("2_flag")
+region = Rect2(312, 0, 104, 112)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_flag"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_flag0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_flag1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_flag2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_flag3")
+}],
+"loop": true,
+"name": &"wave",
+"speed": 5.5
+}]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_raven0"]
+atlas = ExtResource("3_raven")
+region = Rect2(0, 0, 36, 36)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_raven1"]
+atlas = ExtResource("3_raven")
+region = Rect2(36, 0, 36, 36)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_raven2"]
+atlas = ExtResource("3_raven")
+region = Rect2(72, 0, 36, 36)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_raven3"]
+atlas = ExtResource("3_raven")
+region = Rect2(108, 0, 36, 36)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_raven"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_raven0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_raven1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_raven2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_raven3")
+}],
+"loop": true,
+"name": &"fly",
+"speed": 9.0
+}]
+
+[node name="TowerAmbience" type="Node2D"]
+texture_filter = 1
+script = ExtResource("1_ambience")
+
+[node name="WestFlag" type="AnimatedSprite2D" parent="."]
+position = Vector2(294, 302)
+centered = false
+offset = Vector2(-10, -109)
+sprite_frames = SubResource("SpriteFrames_flag")
+animation = &"wave"
+autoplay = "wave"
+
+[node name="EastFlag" type="AnimatedSprite2D" parent="."]
+position = Vector2(1146, 302)
+centered = false
+offset = Vector2(-10, -109)
+sprite_frames = SubResource("SpriteFrames_flag")
+animation = &"wave"
+autoplay = "wave"
+speed_scale = 1.17
+
+[node name="Flock" type="Node2D" parent="."]
+visible = false
+
+[node name="Lead" type="AnimatedSprite2D" parent="Flock"]
+sprite_frames = SubResource("SpriteFrames_raven")
+animation = &"fly"
+autoplay = "fly"
+
+[node name="Middle" type="AnimatedSprite2D" parent="Flock"]
+position = Vector2(-24, 11)
+scale = Vector2(0.82, 0.82)
+sprite_frames = SubResource("SpriteFrames_raven")
+animation = &"fly"
+autoplay = "fly"
+speed_scale = 0.89
+
+[node name="Rear" type="AnimatedSprite2D" parent="Flock"]
+position = Vector2(-49, 1)
+scale = Vector2(0.7, 0.7)
+sprite_frames = SubResource("SpriteFrames_raven")
+animation = &"fly"
+autoplay = "fly"
+speed_scale = 1.12
+
+[node name="FlightTimer" type="Timer" parent="."]
+one_shot = true

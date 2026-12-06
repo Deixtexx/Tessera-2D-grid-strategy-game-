@@ -1,7 +1,7 @@
 [gd_scene format=4 uid="uid://bsoiifsg60qna"]
 
-[ext_resource type="Texture2D" uid="uid://wmlxya8q25uq" path="res://assets/sprites/dojo_battle_arena_map-v2.png" id="1_mg55r"]
-[ext_resource type="Texture2D" uid="uid://ccjnw6svevix" path="res://assets/sprites/stone_tile_64x64.png" id="2_mg55r"]
+[ext_resource type="Texture2D" path="res://assets/sprites/dojo_lantern_courtyard.png" id="1_mg55r"]
+[ext_resource type="Texture2D" path="res://assets/sprites/dojo_stone_atlas_64x64.png" id="2_mg55r"]
 [ext_resource type="Script" uid="uid://cfvpuffnycbox" path="res://scripts/core/Grid.cs" id="2_w20ko"]
 [ext_resource type="Script" uid="uid://1c5sy3q2orcy" path="res://scripts/units/UnitManager.cs" id="3_3wv3p"]
 [ext_resource type="PackedScene" uid="uid://bhobob43wg205" path="res://scenes/units/Unit.tscn" id="4_timdk"]
@@ -17,6 +17,9 @@
 texture = ExtResource("2_mg55r")
 texture_region_size = Vector2i(64, 64)
 0:0/0 = 0
+1:0/0 = 0
+0:1/0 = 0
+1:1/0 = 0
 
 [sub_resource type="TileSet" id="TileSet_21oen"]
 tile_size = Vector2i(64, 64)
@@ -63,16 +66,50 @@ texture_region_size = Vector2i(64, 64)
 tile_size = Vector2i(64, 64)
 sources/2 = SubResource("TileSetAtlasSource_mg55r")
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_board"]
+bg_color = Color(0.1137, 0.102, 0.1176, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.4392, 0.3333, 0.2549, 1)
+shadow_color = Color(0.0275, 0.0196, 0.0314, 0.7)
+shadow_size = 8
+shadow_offset = Vector2(0, 4)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_turn"]
+bg_color = Color(0.0667, 0.051, 0.0784, 0.93)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.5961, 0.3922, 0.251, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
 [node name="Node2D" type="Node2D" unique_id=1613910169]
+texture_filter = 1
 
 [node name="MapSprite" type="Sprite2D" parent="." unique_id=2025255262]
-position = Vector2(855, 508.49997)
-scale = Vector2(1.3375, 1.3350693)
+texture_filter = 2
+position = Vector2(-35, -37)
+scale = Vector2(0.9375, 0.9375)
+centered = false
 texture = ExtResource("1_mg55r")
 
+[node name="BoardBorder" type="Panel" parent="."]
+offset_left = 376.0
+offset_top = 182.0
+offset_right = 904.0
+offset_bottom = 710.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_board")
+
 [node name="Grid" type="TileMapLayer" parent="." unique_id=1351643514 node_paths=PackedStringArray("UnitManager", "TurnManager", "MessageUI", "TurnUI", "HighlightLayer", "AttackHighlightLayer", "PreviewHighlightLayer", "AbilityRangeLayer")]
-position = Vector2(601, 294.99997)
-tile_map_data = PackedByteArray("AAAAAAIAAAAAAAAAAAAAAAMAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAUAAAAAAAAAAAAAAAYAAAAAAAAAAAAAAAcAAAAAAAAAAAABAAIAAAAAAAAAAAABAAMAAAAAAAAAAAABAAQAAAAAAAAAAAABAAUAAAAAAAAAAAABAAYAAAAAAAAAAAABAAcAAAAAAAAAAAACAAIAAAAAAAAAAAACAAMAAAAAAAAAAAACAAQAAAAAAAAAAAACAAUAAAAAAAAAAAACAAYAAAAAAAAAAAACAAcAAAAAAAAAAAADAAIAAAAAAAAAAAADAAMAAAAAAAAAAAADAAQAAAAAAAAAAAADAAUAAAAAAAAAAAADAAYAAAAAAAAAAAADAAcAAAAAAAAAAAAEAAIAAAAAAAAAAAAEAAMAAAAAAAAAAAAEAAQAAAAAAAAAAAAEAAUAAAAAAAAAAAAEAAYAAAAAAAAAAAAEAAcAAAAAAAAAAAAFAAAAAAAAAAAAAAAFAAEAAAAAAAAAAAAFAAIAAAAAAAAAAAAFAAMAAAAAAAAAAAAFAAQAAAAAAAAAAAAFAAUAAAAAAAAAAAAFAAYAAAAAAAAAAAAFAAcAAAAAAAAAAAAGAAAAAAAAAAAAAAAGAAEAAAAAAAAAAAAGAAIAAAAAAAAAAAAGAAMAAAAAAAAAAAAGAAQAAAAAAAAAAAAGAAUAAAAAAAAAAAAGAAYAAAAAAAAAAAAGAAcAAAAAAAAAAAAHAAAAAAAAAAAAAAAHAAEAAAAAAAAAAAAHAAIAAAAAAAAAAAAHAAMAAAAAAAAAAAAHAAQAAAAAAAAAAAAHAAUAAAAAAAAAAAAHAAYAAAAAAAAAAAAHAAcAAAAAAAAAAAAAAAEAAAAAAAAAAAABAAAAAAAAAAAAAAABAAEAAAAAAAAAAAACAAAAAAAAAAAAAAACAAEAAAAAAAAAAAADAAAAAAAAAAAAAAADAAEAAAAAAAAAAAAEAAAAAAAAAAAAAAAEAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")
+position = Vector2(384, 190)
+tile_map_data = PackedByteArray("AAAAAAIAAAABAAEAAAAAAAMAAAAAAAAAAAAAAAQAAAAAAAEAAAAAAAUAAAABAAAAAAAAAAYAAAABAAEAAAAAAAcAAAAAAAAAAAABAAIAAAABAAAAAAABAAMAAAAAAAEAAAABAAQAAAABAAAAAAABAAUAAAABAAEAAAABAAYAAAAAAAAAAAABAAcAAAAAAAEAAAACAAIAAAAAAAAAAAACAAMAAAABAAAAAAACAAQAAAABAAEAAAACAAUAAAAAAAEAAAACAAYAAAABAAAAAAACAAcAAAABAAEAAAADAAIAAAAAAAEAAAADAAMAAAABAAEAAAADAAQAAAAAAAAAAAADAAUAAAABAAAAAAADAAYAAAABAAEAAAADAAcAAAAAAAEAAAAEAAIAAAABAAAAAAAEAAMAAAAAAAAAAAAEAAQAAAAAAAEAAAAEAAUAAAABAAEAAAAEAAYAAAAAAAAAAAAEAAcAAAABAAAAAAAFAAAAAAABAAAAAAAFAAEAAAAAAAAAAAAFAAIAAAAAAAEAAAAFAAMAAAABAAEAAAAFAAQAAAAAAAAAAAAFAAUAAAAAAAEAAAAFAAYAAAABAAAAAAAFAAcAAAABAAEAAAAGAAAAAAAAAAAAAAAGAAEAAAAAAAEAAAAGAAIAAAABAAEAAAAGAAMAAAABAAAAAAAGAAQAAAABAAEAAAAGAAUAAAAAAAAAAAAGAAYAAAAAAAEAAAAGAAcAAAAAAAAAAAAHAAAAAAABAAEAAAAHAAEAAAABAAAAAAAHAAIAAAAAAAAAAAAHAAMAAAAAAAEAAAAHAAQAAAABAAAAAAAHAAUAAAABAAEAAAAHAAYAAAAAAAAAAAAHAAcAAAAAAAEAAAAAAAEAAAABAAAAAAABAAAAAAAAAAAAAAABAAEAAAABAAEAAAACAAAAAAABAAEAAAACAAEAAAAAAAEAAAADAAAAAAABAAAAAAADAAEAAAAAAAAAAAAEAAAAAAAAAAEAAAAEAAEAAAABAAEAAAAAAAAAAAAAAAEAAAA=")
 tile_set = SubResource("TileSet_21oen")
 script = ExtResource("2_w20ko")
 UnitManager = NodePath("../UnitManager")
@@ -86,22 +123,18 @@ AbilityRangeLayer = NodePath("AbilityRangeLayer")
 AbilityRangeSourceId = 2
 
 [node name="HighlightLayer" type="TileMapLayer" parent="Grid" unique_id=60264024]
-position = Vector2(0, 3.0517578e-05)
 tile_set = SubResource("TileSet_bf65x")
 
 [node name="AttackHighlightLayer" type="TileMapLayer" parent="Grid" unique_id=71627706]
 modulate = Color(1, 1, 1, 0.34117648)
-position = Vector2(0, 3.0517578e-05)
 tile_set = SubResource("TileSet_yynx6")
 
 [node name="PreviewHighlightLayer" type="TileMapLayer" parent="Grid" unique_id=187065495]
 modulate = Color(1, 1, 1, 0.3529412)
-position = Vector2(0, 3.0517578e-05)
 tile_set = SubResource("TileSet_22417")
 
 [node name="AbilityRangeLayer" type="TileMapLayer" parent="Grid" unique_id=1126481112]
 modulate = Color(1, 1, 1, 0.32156864)
-position = Vector2(0, 3.0517578e-05)
 tile_set = SubResource("TileSet_lnf0k")
 
 [node name="UnitManager" type="Node" parent="." unique_id=2128209698 node_paths=PackedStringArray("Grid", "TurnManager")]
@@ -115,22 +148,37 @@ script = ExtResource("6_buy1m")
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1334640056]
 
+[node name="TurnPanel" type="Panel" parent="CanvasLayer"]
+offset_left = 28.0
+offset_top = 24.0
+offset_right = 322.0
+offset_bottom = 78.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_turn")
+
 [node name="TurnLabel" type="Label" parent="CanvasLayer" unique_id=1660195077 node_paths=PackedStringArray("TurnManager")]
-offset_left = 710.0
-offset_top = 79.0
-offset_right = 971.0
-offset_bottom = 239.0
-theme_override_colors/font_color = Color(0.46666667, 1, 1, 1)
-theme_override_font_sizes/font_size = 24
+offset_left = 44.0
+offset_top = 24.0
+offset_right = 306.0
+offset_bottom = 78.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.9294, 0.8, 1)
+theme_override_font_sizes/font_size = 22
+vertical_alignment = 1
 text = "Ход: Player | AP: 10/10"
 script = ExtResource("7_4unv2")
 TurnManager = NodePath("../../TurnManager")
 
 [node name="MessageLabel" type="Label" parent="CanvasLayer" unique_id=1697965815]
 modulate = Color(1, 1, 1, 0)
-offset_left = 724.0
-offset_top = 838.0
-offset_right = 938.0
-offset_bottom = 872.0
-theme_override_font_sizes/font_size = 20
+offset_left = 354.0
+offset_top = 24.0
+offset_right = 1252.0
+offset_bottom = 78.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.0667, 0.051, 0.0784, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 2
+vertical_alignment = 1
 script = ExtResource("8_yynx6")

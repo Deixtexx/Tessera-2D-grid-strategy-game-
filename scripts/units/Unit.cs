@@ -9,6 +9,7 @@ public partial class Unit : Node2D
 
     public Vector2I GridPosition { get; set; }
     public int CurrentHealth { get; private set; }
+    private bool IsDefeated => CurrentHealth <= 0;
 
     public event Action<Unit, Vector2I, Vector2I> UnitMoved;
     public event Action<Unit> UnitDied;
@@ -21,6 +22,9 @@ public partial class Unit : Node2D
     private Sprite2D _teamFrame;
 
     private AnimatedSprite2D _anim;
+    private AnimatedSprite2D _damageHit;
+    private bool _playingAction;
+    private bool _hurtPending;
 
     public override void _Ready()
     {
@@ -28,11 +32,17 @@ public partial class Unit : Node2D
         _teamFrame = GetNode<Sprite2D>("TeamFrame");
         _selectionFrame.Visible = false;
 
-        _anim = GetNode<AnimatedSprite2D>("Visual"); // Имя твоего узла с анимациями
+        _anim = GetNode<AnimatedSprite2D>("Visual");
+        _anim.AnimationFinished += OnHurtPlaybackEnded;
+        _anim.AnimationLooped += OnHurtPlaybackEnded;
+        _damageHit = GetNodeOrNull<AnimatedSprite2D>("DamageHit");
+        if (_damageHit != null)
+            _damageHit.AnimationFinished += _damageHit.Hide;
 
-        if (Data != null && Data.Visuals != null)
+        if (Data != null)
         {
-            _anim.SpriteFrames = Data.Visuals;
+            if (Data.Visuals != null)
+                _anim.SpriteFrames = Data.Visuals;
             CurrentHealth = Data.MaxHealth;
         }
 
@@ -62,6 +72,8 @@ public partial class Unit : Node2D
 
     public int TakeDamage(int damage)
     {
+        if (IsDefeated) return 0;
+
         int finalDamage = damage;
         foreach (var passive in Data.Passives)
             finalDamage = passive.ModifyIncomingDamage(finalDamage, this);
@@ -69,23 +81,30 @@ public partial class Unit : Node2D
         CurrentHealth -= finalDamage;
         GD.Print($"{Data.UnitName}: -{finalDamage} HP, осталось {CurrentHealth}/{Data.MaxHealth}");
 
-        if (CurrentHealth <= 0)
+        if (IsDefeated)
         {
+            SetSelected(false);
+            SetTeamFrameVisible(false);
             UnitDied?.Invoke(this);
-            QueueFree();
         }
+
+        if (finalDamage > 0) ShowDamageReaction();
 
         return finalDamage; // возвращаем фактический урон
     }
 
     public void Heal(int amount)
     {
+        if (IsDefeated) return;
+
         CurrentHealth = Mathf.Min(CurrentHealth + amount, Data.MaxHealth);
         GD.Print($"{Data.UnitName}: +{amount} HP, теперь {CurrentHealth}/{Data.MaxHealth}");
     }
 
     public void ApplyStatus(StatusInstance status)
     {
+        if (IsDefeated) return;
+
         // Ищем существующий статус того же типа
         var existing = _statuses.Find(s => s.Type == status.Type);
 
@@ -125,6 +144,7 @@ public partial class Unit : Node2D
             status.RemainingTurns--;
             if (status.RemainingTurns <= 0)
                 _statuses.Remove(status);
+            if (IsDefeated) break;
         }
     }
 
@@ -156,26 +176,76 @@ public partial class Unit : Node2D
         }
     }
 
-    public Task<bool> PlayAttackAnimationAsync() => PlayActionAnimationAsync("attack");
+    private void ShowDamageReaction()
+    {
+        if (_damageHit != null)
+        {
+            _damageHit.Stop();
+            _damageHit.Show();
+            _damageHit.Play("impact");
+        }
+
+        if (_playingAction)
+            _hurtPending = true;
+        else
+            PlayHurtAnimation();
+    }
+
+    private void PlayHurtAnimation()
+    {
+        _hurtPending = false;
+        if (!CanPlayAnimation("hurt"))
+        {
+            FinishHurtAnimation();
+            return;
+        }
+
+        _anim.Stop();
+        _anim.Play("hurt");
+    }
+
+    private void OnHurtPlaybackEnded()
+    {
+        if (!_playingAction && _anim.Animation == "hurt")
+            FinishHurtAnimation();
+    }
+
+    private void FinishHurtAnimation()
+    {
+        if (IsDefeated)
+            QueueFree();
+        else
+            PlayIdleAnimation();
+    }
+
+    private bool CanPlayAnimation(StringName animation)
+    {
+        var frames = _anim.SpriteFrames;
+        return frames != null && frames.HasAnimation(animation) && frames.GetFrameCount(animation) > 0
+            && frames.GetAnimationSpeed(animation) > 0 && _anim.SpeedScale > 0;
+    }
+
+    public Task<bool> PlayAttackAnimationAsync(Action onImpact = null) =>
+        PlayActionAnimationAsync("attack", Data.AttackImpactFrame, onImpact);
 
     public async Task<bool> PlayActionAnimationAsync(string animation, int impactFrame = 0, Action onImpact = null)
     {
-        var frames = _anim.SpriteFrames;
+        if (IsDefeated) return false;
+
         if (string.IsNullOrWhiteSpace(animation))
         {
             onImpact?.Invoke();
             return true;
         }
 
-        if (!frames.HasAnimation(animation) || frames.GetFrameCount(animation) == 0
-            || frames.GetAnimationSpeed(animation) <= 0 || _anim.SpeedScale <= 0)
+        if (!CanPlayAnimation(animation))
         {
             GD.PushWarning($"{Data.UnitName}: анимация «{animation}» недоступна.");
             onImpact?.Invoke();
             return true;
         }
 
-        int frame = Mathf.Clamp(impactFrame, 0, frames.GetFrameCount(animation) - 1);
+        int frame = Mathf.Clamp(impactFrame, 0, _anim.SpriteFrames.GetFrameCount(animation) - 1);
         if (onImpact != null && frame != impactFrame)
             GD.PushWarning($"{Data.UnitName}: кадр {impactFrame} вне анимации «{animation}», используется кадр {frame}.");
 
@@ -185,7 +255,7 @@ public partial class Unit : Node2D
 
         void ApplyImpact()
         {
-            if (applied || onImpact == null) return;
+            if (applied || onImpact == null || IsDefeated) return;
             applied = true;
             try { onImpact(); }
             catch (Exception exception) { completed.TrySetException(exception); }
@@ -209,6 +279,7 @@ public partial class Unit : Node2D
             completed.TrySetResult(false);
         }
 
+        _playingAction = true;
         _anim.Stop();
         _anim.FrameChanged += OnFrameChanged;
         _anim.AnimationFinished += OnPlaybackEnded;
@@ -219,7 +290,7 @@ public partial class Unit : Node2D
         {
             _anim.Play(animation);
             OnFrameChanged(); // Первый кадр может не вызвать FrameChanged.
-            return await completed.Task;
+            return await completed.Task && !IsDefeated;
         }
         finally
         {
@@ -227,7 +298,12 @@ public partial class Unit : Node2D
             _anim.AnimationFinished -= OnPlaybackEnded;
             _anim.AnimationLooped -= OnPlaybackEnded;
             _anim.TreeExiting -= OnVisualExiting;
-            if (!exiting) PlayIdleAnimation();
+            _playingAction = false;
+            if (!exiting)
+            {
+                if (_hurtPending) PlayHurtAnimation();
+                else PlayIdleAnimation();
+            }
         }
     }
 }

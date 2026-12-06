@@ -38,16 +38,18 @@ public class AttackController
         if (!_turnManager.TrySpendAP(attacker.Data.AttackAPCost)) return false;
 
         attacker.FaceCell(target.GridPosition);
-        if (!await attacker.PlayAttackAnimationAsync()) return false;
+        bool hasImpactFrame = attacker.Data.AttackImpactFrame >= 0;
+        if (!await attacker.PlayAttackAnimationAsync(hasImpactFrame ? ApplyHit : null)) return false;
 
-        // Наносим урон (в этот момент меч уже опустился)
-        int damageDealt = target.TakeDamage(attacker.Data.AttackDamage);
-
-        // Пассивки
-        foreach (var passive in attacker.Data.Passives)
-            passive.OnDealDamage(attacker, target, damageDealt);
+        if (!hasImpactFrame) ApplyHit();
 
         return true;
 
+        void ApplyHit()
+        {
+            int damageDealt = target.TakeDamage(attacker.Data.AttackDamage);
+            foreach (var passive in attacker.Data.Passives)
+                passive.OnDealDamage(attacker, target, damageDealt);
+        }
     }
 }

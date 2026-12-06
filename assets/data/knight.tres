@@ -12,5 +12,6 @@ MoveAPCostPerCell = 2
 UnitColor = Color(0.13308874, 0.4922946, 0.33506536, 1)
 Visuals = ExtResource("3_457k3")
 AttackDamage = 50
+AttackImpactFrame = 4
 MaxHealth = 75
 metadata/_custom_type_script = "uid://dmbihwhbo6odu"
