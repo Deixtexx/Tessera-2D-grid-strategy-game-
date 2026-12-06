@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://dvf1nogt71gfx" path="res://assets/sprites/green_units_highlight.png" id="3_5uit4"]
 [ext_resource type="Texture2D" uid="uid://b7d0wrg3lm7ms" path="res://assets/sprites/tile-selection.png" id="4_ty2l4"]
 [ext_resource type="SpriteFrames" uid="uid://bguvvdmdx56pp" path="res://assets/sprites/units/thug_frames.tres" id="5_5uit4"]
+[ext_resource type="SpriteFrames" path="res://assets/sprites/effects/damage_hit_frames.tres" id="6_hit"]
 
 [node name="Unit" type="Node2D" unique_id=1821029018]
 script = ExtResource("1_gocqw")
@@ -23,3 +24,11 @@ texture_filter = 1
 sprite_frames = ExtResource("5_5uit4")
 animation = &"attack"
 autoplay = "idle"
+
+[node name="DamageHit" type="AnimatedSprite2D" parent="."]
+visible = false
+z_index = 11
+texture_filter = 1
+position = Vector2(0, -6)
+sprite_frames = ExtResource("6_hit")
+animation = &"impact"

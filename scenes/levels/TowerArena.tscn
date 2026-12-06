@@ -1,0 +1,33 @@
+[gd_scene format=4]
+
+[ext_resource type="PackedScene" uid="uid://bsoiifsg60qna" path="res://scenes/levels/TestLevel.tscn" id="1_base"]
+[ext_resource type="Texture2D" path="res://assets/sprites/castle_square_clock_tower_aligned.png" id="2_tower"]
+[ext_resource type="Texture2D" path="res://assets/sprites/castle_clock_stone_atlas_64x64.png" id="3_stone"]
+[ext_resource type="PackedScene" path="res://scenes/levels/TowerAmbience.tscn" id="4_ambience"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_castle"]
+texture = ExtResource("3_stone")
+texture_region_size = Vector2i(64, 64)
+0:0/0 = 0
+1:0/0 = 0
+0:1/0 = 0
+1:1/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_castle"]
+tile_size = Vector2i(64, 64)
+custom_data_layer_0/name = "move_cost"
+custom_data_layer_0/type = 2
+sources/0 = SubResource("TileSetAtlasSource_castle")
+
+[node name="TowerArena" instance=ExtResource("1_base")]
+
+[node name="MapSprite" parent="." index="0"]
+texture_filter = 1
+position = Vector2(-80, -6)
+scale = Vector2(1, 1)
+texture = ExtResource("2_tower")
+
+[node name="TowerAmbience" parent="MapSprite" instance=ExtResource("4_ambience")]
+
+[node name="Grid" parent="." index="2"]
+tile_set = SubResource("TileSet_castle")
