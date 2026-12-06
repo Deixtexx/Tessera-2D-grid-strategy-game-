@@ -1,5 +1,7 @@
 using Godot;
 using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 public class AbilityController
 {
@@ -9,7 +11,8 @@ public class AbilityController
         NotEnoughAP,
         CellOccupied,
         InvalidTarget,
-        OutOfRange
+        OutOfRange,
+        Interrupted
     }
 
     private UnitManager _unitManager;
@@ -56,43 +59,47 @@ public class AbilityController
         return true;
     }
 
-    public AbilityResult TryUseAbility(Unit caster, Unit target, AbilityData ability, Vector2I targetCell, TileMapLayer grid)
+    public async Task<AbilityResult> TryUseAbility(Unit caster, Unit target, AbilityData ability, Vector2I targetCell, Grid grid)
     {
-        // Проверка клетки для рывка
-        foreach (var effect in ability.Effects)
-        {
-            if (effect is DashEffect && _unitManager.IsCellOccupied(targetCell))
-                return AbilityResult.CellOccupied;
-        }
+        var dash = ability.Effects.OfType<DashEffect>().FirstOrDefault();
+        if (dash != null && _unitManager.IsCellOccupied(targetCell))
+            return AbilityResult.CellOccupied;
 
-        // Проверка AP
-        if (_turnManager.CurrentAP < ability.APCost)
-            return AbilityResult.NotEnoughAP;
-
-        // Списываем AP
         if (!_turnManager.TrySpendAP(ability.APCost))
             return AbilityResult.NotEnoughAP;
 
-        // Применяем эффекты
+        caster.FaceCell(targetCell);
+        Task<bool> resolution = Task.FromResult(false);
+        bool completed = await caster.PlayActionAnimationAsync(ability.CastAnimation, ability.ImpactFrame,
+            () => resolution = ResolveAbilityAsync(caster, target, ability, targetCell, grid, dash));
 
+        bool resolved = await resolution;
+        return completed && resolved ? AbilityResult.Success : AbilityResult.Interrupted;
+    }
+
+    private async Task<bool> ResolveAbilityAsync(Unit caster, Unit target, AbilityData ability,
+        Vector2I targetCell, Grid grid, DashEffect dash)
+    {
+        Vector2 destination = grid.CellCenterGlobal(targetCell);
+        if (dash != null && !await dash.MoveCasterAsync(caster, targetCell, destination))
+            return false;
+
+        if (ability.VfxFrames != null)
+            return await AbilityVfx.PlayAsync(grid, ability, caster.GlobalPosition, destination,
+                () => ApplyEffects(caster, target, ability, targetCell));
+
+        ApplyEffects(caster, target, ability, targetCell);
+        return true;
+    }
+
+    private void ApplyEffects(Unit caster, Unit target, AbilityData ability, Vector2I targetCell)
+    {
         int totalDamage = 0;
 
         foreach (var effect in ability.Effects)
-        {
-            if (effect is DashEffect)
-            {
-                Vector2 worldPos = grid.MapToLocal(targetCell);
-                caster.MoveTo(targetCell, worldPos);
-            }
-            else
-            {
-                totalDamage += effect.Apply(target, caster, _unitManager, targetCell);
-            }
-        }
+            totalDamage += effect.Apply(target, caster, _unitManager, targetCell);
 
         foreach (var passive in caster.Data.Passives)
             passive.OnDealDamage(caster, target, totalDamage);
-
-        return AbilityResult.Success;
     }
 }

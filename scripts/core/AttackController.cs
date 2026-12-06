@@ -37,10 +37,9 @@ public class AttackController
     {
         if (!_turnManager.TrySpendAP(attacker.Data.AttackAPCost)) return false;
 
-        GD.Print("there");
-        await attacker.PlayAttackAnimationAsync();
+        attacker.FaceCell(target.GridPosition);
+        if (!await attacker.PlayAttackAnimationAsync()) return false;
 
-        GD.Print("there 3");
         // Наносим урон (в этот момент меч уже опустился)
         int damageDealt = target.TakeDamage(attacker.Data.AttackDamage);
 

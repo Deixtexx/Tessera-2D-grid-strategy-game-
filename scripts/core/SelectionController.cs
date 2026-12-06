@@ -20,7 +20,8 @@ public class SelectionController
 
     public void Deselect()
     {
-        SelectedUnit?.SetSelected(false);
+        if (GodotObject.IsInstanceValid(SelectedUnit))
+            SelectedUnit.SetSelected(false);
         SelectedUnit = null;
         SelectedAbility = null;
         Mode = InteractionMode.Move;

@@ -4,22 +4,30 @@
 [ext_resource type="Script" uid="uid://bhs1ho6ajy3da" path="res://scripts/abilities/DashEffect.cs" id="2_fvhq4"]
 [ext_resource type="Script" uid="uid://dhsco7ypwxx4s" path="res://scripts/abilities/AbilityData.cs" id="2_iyvm8"]
 [ext_resource type="Script" uid="uid://0smjunuakerp" path="res://scripts/abilities/SplashDamageEffect.cs" id="3_efa0s"]
+[ext_resource type="SpriteFrames" path="res://assets/sprites/effects/thief_dash_slash_frames.tres" id="4_vfx"]
 
 [sub_resource type="Resource" id="Resource_fvhq4"]
 script = ExtResource("2_fvhq4")
+TravelDuration = 0.16
 metadata/_custom_type_script = "uid://bhs1ho6ajy3da"
 
 [sub_resource type="Resource" id="Resource_efa0s"]
 script = ExtResource("3_efa0s")
 Damage = 25
+SplashOffsets = Array[Vector2i]([Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)])
 metadata/_custom_type_script = "uid://0smjunuakerp"
 
 [resource]
 script = ExtResource("2_iyvm8")
 AbilityName = "Dash Slash"
 APCost = 3
-Target = 5
-TargetingPattern = Array[Vector2i]([Vector2i(1, 0), Vector2i(2, 0), Vector2i(-1, 0), Vector2i(-2, 0), Vector2i(0, -1), Vector2i(0, -2), Vector2i(0, 1), Vector2i(0, 2), Vector2i(1, 1), Vector2i(2, 2), Vector2i(-1, -1), Vector2i(-2, -2), Vector2i(1, -1), Vector2i(2, -2), Vector2i(-1, 1), Vector2i(-2, 2), Vector2i(0, 0), Vector2i(2, 1), Vector2i(1, 2), Vector2i(-2, 1), Vector2i(1, -2), Vector2i(2, -1), Vector2i(-1, 2), Vector2i(-2, -1), Vector2i(-1, -2)])
-EffectPattern = Array[Vector2i]([Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)])
+Target = 4
+CastAnimation = "dash_slash"
+ImpactFrame = 1
+TargetingPattern = Array[Vector2i]([Vector2i(1, 0), Vector2i(2, 0), Vector2i(-1, 0), Vector2i(-2, 0), Vector2i(0, -1), Vector2i(0, -2), Vector2i(0, 1), Vector2i(0, 2), Vector2i(1, 1), Vector2i(2, 2), Vector2i(-1, -1), Vector2i(-2, -2), Vector2i(1, -1), Vector2i(2, -2), Vector2i(-1, 1), Vector2i(-2, 2), Vector2i(2, 1), Vector2i(1, 2), Vector2i(-2, 1), Vector2i(1, -2), Vector2i(2, -1), Vector2i(-1, 2), Vector2i(-2, -1), Vector2i(-1, -2)])
+EffectPattern = Array[Vector2i]([Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)])
 Effects = Array[ExtResource("1_chv8e")]([SubResource("Resource_fvhq4"), SubResource("Resource_efa0s")])
+VfxFrames = ExtResource("4_vfx")
+ImpactScale = 3.2
+ImpactRotationsDegrees = Array[float]([45.0, 135.0])
 metadata/_custom_type_script = "uid://dhsco7ypwxx4s"

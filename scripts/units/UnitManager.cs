@@ -47,7 +47,7 @@ public partial class UnitManager : Node
             return;
         }
         unit.GridPosition = cell;
-        unit.Position = Grid.ToGlobal(Grid.MapToLocal(cell));
+        unit.GlobalPosition = Grid.CellCenterGlobal(cell);
         _unitsOnGrid[cell] = unit;
         unit.UnitMoved += OnUnitMoved;
         unit.UnitDied += OnUnitDied;
