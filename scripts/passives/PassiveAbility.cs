@@ -9,11 +9,11 @@ public partial class PassiveAbility : Resource
     public virtual int ModifyIncomingDamage(int damage, Unit unit) => damage;
 
     // Вызывается перед нанесением урона, позволяет изменить его
-    public virtual int ModifyOutgoingDamage(int damage, Unit attacker, Unit target) => damage;
+    public virtual int ModifyOutgoingDamage(int damage, Unit attacker, ICombatTarget target) => damage;
 
     // Хук: вызывается в начале хода юнита (или при смене хода)
     public virtual void OnTurnStart(Unit unit) { }
 
     // Хук: вызывается при нанесении урона
-    public virtual void OnDealDamage(Unit attacker, Unit target, int damageDealt) { }
+    public virtual void OnDealDamage(Unit attacker, ICombatTarget target, int damageDealt) { }
 }

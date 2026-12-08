@@ -11,7 +11,7 @@
 script = ExtResource("1_6dlik")
 UnitName = "Thug"
 RecruitName = "Вор"
-GoldCost = 40
+MoveAPCostPerCell = 2
 Visuals = ExtResource("5_agqec")
 Team = 1
 AttackDamage = 40

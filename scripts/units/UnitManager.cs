@@ -9,9 +9,23 @@ public partial class UnitManager : Node
 
 	private readonly Dictionary<Vector2I, Unit> _unitsOnGrid = new();
 
-	private readonly HashSet<UnitData.Faction> _deployedFactions = new();
 
-	public bool BothTeamsDeployed => _deployedFactions.Count == 2;
+	public override void _Ready() => TurnManager.TurnStarted += TickAbilityCooldowns;
+
+	public override void _ExitTree()
+	{
+		if (IsInstanceValid(TurnManager))
+			TurnManager.TurnStarted -= TickAbilityCooldowns;
+	}
+
+	private void TickAbilityCooldowns(UnitData.Faction startingTeam)
+	{
+		foreach (var unit in _unitsOnGrid.Values)
+		{
+			if (unit.Team == startingTeam)
+				unit.TickAbilityCooldowns();
+		}
+	}
 
 	public void UpdateTeamFrames(UnitData.Faction currentTeam)
 	{
@@ -37,7 +51,6 @@ public partial class UnitManager : Node
 		unit.GlobalPosition = Grid.CellCenterGlobal(cell);
 
 		_unitsOnGrid.Add(cell, unit);
-		_deployedFactions.Add(unit.Team);
 		unit.UnitMoved += OnUnitMoved;
 		unit.UnitDied += OnUnitDied;
 		unit.GuardMitigatedDamage += OnGuardMitigatedDamage;
@@ -56,7 +69,6 @@ public partial class UnitManager : Node
 	private void OnGuardMitigatedDamage(int damageBefore, int damageAfter) =>
 		Grid.MessageUI?.ShowMessage($"Щит: {damageBefore} → {damageAfter} урона", Colors.LightSkyBlue);
 
-	public bool IsCellOccupied(Vector2I cell) => _unitsOnGrid.ContainsKey(cell);
 	public Unit GetUnitAt(Vector2I cell) => _unitsOnGrid.GetValueOrDefault(cell);
 
 	private void OnUnitMoved(Unit unit, Vector2I oldCell, Vector2I newCell)

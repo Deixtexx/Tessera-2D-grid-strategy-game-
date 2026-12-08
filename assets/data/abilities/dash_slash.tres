@@ -1,10 +1,11 @@
 [gd_resource type="Resource" script_class="AbilityData" format=3 uid="uid://46f5ru7uuw6p"]
 
 [ext_resource type="Script" uid="uid://tdtecg2s7u8u" path="res://scripts/abilities/AbilityEffect.cs" id="1_chv8e"]
+[ext_resource type="Texture2D" uid="uid://7ntcvroqtgc6" path="res://assets/sprites/abilities/dash_slash_icon.png" id="1_icon"]
 [ext_resource type="Script" uid="uid://bhs1ho6ajy3da" path="res://scripts/abilities/DashEffect.cs" id="2_fvhq4"]
 [ext_resource type="Script" uid="uid://dhsco7ypwxx4s" path="res://scripts/abilities/AbilityData.cs" id="2_iyvm8"]
 [ext_resource type="Script" uid="uid://0smjunuakerp" path="res://scripts/abilities/SplashDamageEffect.cs" id="3_efa0s"]
-[ext_resource type="SpriteFrames" path="res://assets/sprites/effects/thief_dash_slash_frames.tres" id="4_vfx"]
+[ext_resource type="SpriteFrames" uid="uid://c0q70dnvov4tm" path="res://assets/sprites/effects/thief_dash_slash_frames.tres" id="4_vfx"]
 
 [sub_resource type="Resource" id="Resource_fvhq4"]
 script = ExtResource("2_fvhq4")
@@ -20,7 +21,9 @@ metadata/_custom_type_script = "uid://0smjunuakerp"
 [resource]
 script = ExtResource("2_iyvm8")
 AbilityName = "Dash Slash"
+Icon = ExtResource("1_icon")
 APCost = 3
+CooldownTurns = 2
 Target = 4
 CastAnimation = "dash_slash"
 ImpactFrame = 1

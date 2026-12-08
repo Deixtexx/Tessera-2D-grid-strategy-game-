@@ -20,6 +20,7 @@ public partial class TurnManager : Node
     public int CurrentAP { get; private set; }
 
     public event Action TurnChanged;
+    public event Action<UnitData.Faction> TurnStarted;
 
     public override void _Ready()
     {
@@ -71,5 +72,6 @@ public partial class TurnManager : Node
     {
         CurrentAP = APPerTurn;
         _gold[(int)CurrentTeam] += GoldPerTurn;
+        TurnStarted?.Invoke(CurrentTeam);
     }
 }

@@ -1,26 +1,28 @@
 using Godot;
+using System;
 
 public class SelectionController
 {
-    public Unit SelectedUnit { get; private set; }
+    public ICombatTarget SelectedTarget { get; private set; }
+    public Unit SelectedUnit => SelectedTarget as Unit;
     public AbilityData SelectedAbility { get; private set; }
     public InteractionMode Mode { get; private set; } = InteractionMode.Move;
 
-    public event System.Action SelectionChanged;
+    public event Action SelectionChanged;
 
-    public void SelectUnit(Unit unit)
+    public void Select(ICombatTarget target)
     {
-        if (GodotObject.IsInstanceValid(SelectedUnit))
+        if (GodotObject.IsInstanceValid(SelectedTarget as GodotObject))
         {
-            SelectedUnit.UnitDied -= OnSelectedUnitDied;
-            SelectedUnit.SetSelected(false);
+            SelectedTarget.HealthChanged -= OnSelectedHealthChanged;
+            SelectedTarget.SetSelected(false);
         }
 
-        SelectedUnit = unit;
-        if (SelectedUnit != null)
+        SelectedTarget = target;
+        if (SelectedTarget != null)
         {
-            SelectedUnit.UnitDied += OnSelectedUnitDied;
-            SelectedUnit.SetSelected(true);
+            SelectedTarget.HealthChanged += OnSelectedHealthChanged;
+            SelectedTarget.SetSelected(true);
         }
 
         SelectedAbility = null;
@@ -28,9 +30,13 @@ public class SelectionController
         SelectionChanged?.Invoke();
     }
 
-    public void Deselect() => SelectUnit(null);
+    public void Deselect() => Select(null);
 
-    private void OnSelectedUnitDied(Unit unit) => Deselect();
+    private void OnSelectedHealthChanged()
+    {
+        if (SelectedTarget?.CurrentHealth <= 0)
+            Deselect();
+    }
 
     public void SelectAbility(AbilityData ability)
     {

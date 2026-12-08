@@ -9,43 +9,60 @@ public class AbilityController
     {
         Success,
         NoAbility,
+        OnCooldown,
         Stunned,
         NotEnoughAP,
         CellOccupied,
         InvalidTarget,
+        TargetImmune,
         OutOfRange,
+        LineBlocked,
         Interrupted
     }
 
     private readonly Grid _grid;
-    private readonly UnitManager _unitManager;
     private readonly TurnManager _turnManager;
 
-    public AbilityController(Grid grid, UnitManager unitManager, TurnManager turnManager)
+    public AbilityController(Grid grid, TurnManager turnManager)
     {
         _grid = grid;
-        _unitManager = unitManager;
         _turnManager = turnManager;
     }
 
     public bool IsInTargetingPattern(Vector2I targetCell, Unit caster, AbilityData ability) =>
         _grid.IsInsideBoard(targetCell) && ability.TargetingPattern.Contains(targetCell - caster.GridPosition);
 
-    public IEnumerable<Vector2I> GetPreviewCells(Vector2I hoveredCell, AbilityData ability)
+    public IEnumerable<Vector2I> GetReachableCells(Unit caster, AbilityData ability)
     {
-        var offsets = ability.Effects.SelectMany(effect => effect.GetEffectOffsets());
-        return _grid.GetCellsInPattern(hoveredCell, offsets).Distinct();
+        var cells = _grid.GetCellsInPattern(caster.GridPosition, ability.TargetingPattern);
+        return HasAreaEffect(ability) ? cells : cells.Where(cell => _grid.HasClearTargetLine(caster, cell));
     }
+
+    public bool HasClearTargetLine(Unit caster, AbilityData ability, Vector2I targetCell) =>
+        HasAreaEffect(ability) || _grid.HasClearTargetLine(caster, targetCell);
+
+    public IEnumerable<Vector2I> GetPreviewCells(Vector2I hoveredCell, AbilityData ability) =>
+        _grid.GetCellsInPattern(hoveredCell, GetEffectOffsets(ability));
+
+    private static bool HasAreaEffect(AbilityData ability) => GetEffectOffsets(ability).Skip(1).Any();
+
+    private static IEnumerable<Vector2I> GetEffectOffsets(AbilityData ability) =>
+        ability.Effects.SelectMany(effect => effect.GetEffectOffsets()).Distinct();
 
     public async Task<AbilityResult> TryUseAbility(Unit caster, AbilityData ability, Vector2I targetCell)
     {
         if (caster == null || ability == null) return AbilityResult.NoAbility;
         if (caster.IsStunned()) return AbilityResult.Stunned;
+        if (caster.GetRemainingCooldown(ability) > 0) return AbilityResult.OnCooldown;
         if (!IsInTargetingPattern(targetCell, caster, ability)) return AbilityResult.OutOfRange;
 
-        var target = _unitManager.GetUnitAt(targetCell);
+        var target = _grid.GetCombatTargetAt(targetCell);
         if (!IsValidTarget(caster, target, ability.Target, targetCell))
             return AbilityResult.InvalidTarget;
+        if (ability.Target == AbilityTargetType.Enemy && !target.CanReceiveDamage(DamageSource.Ability))
+            return AbilityResult.TargetImmune;
+        if (!HasClearTargetLine(caster, ability, targetCell))
+            return AbilityResult.LineBlocked;
 
         var dash = ability.Effects.OfType<DashEffect>().FirstOrDefault();
         if (dash != null && _grid.IsCellOccupied(targetCell))
@@ -54,6 +71,7 @@ public class AbilityController
         if (!_turnManager.TrySpendAP(ability.APCost))
             return AbilityResult.NotEnoughAP;
 
+        caster.StartAbilityCooldown(ability);
         caster.FaceCell(targetCell);
         Task<bool> resolution = Task.FromResult(false);
         bool completed = await caster.PlayActionAnimationAsync(ability.CastAnimation, ability.ImpactFrame,
@@ -63,18 +81,18 @@ public class AbilityController
         return completed && resolved ? AbilityResult.Success : AbilityResult.Interrupted;
     }
 
-    private bool IsValidTarget(Unit caster, Unit target, AbilityTargetType targetType, Vector2I cell) => targetType switch
+    private bool IsValidTarget(Unit caster, ICombatTarget target, AbilityTargetType targetType, Vector2I cell) => targetType switch
     {
         AbilityTargetType.Enemy => target != null && target.Team != caster.Team,
-        AbilityTargetType.Ally => target != null && target.Team == caster.Team,
+        AbilityTargetType.Ally => target is Unit && target.Team == caster.Team,
         AbilityTargetType.Self => target == caster,
-        AbilityTargetType.AnyUnit => target != null,
+        AbilityTargetType.AnyUnit => target is Unit,
         AbilityTargetType.EmptyCell => !_grid.IsCellOccupied(cell),
         AbilityTargetType.AnyCell => true,
         _ => false
     };
 
-    private async Task<bool> ResolveAbilityAsync(Unit caster, Unit target, AbilityData ability,
+    private async Task<bool> ResolveAbilityAsync(Unit caster, ICombatTarget target, AbilityData ability,
         Vector2I targetCell, DashEffect dash)
     {
         Vector2 destination = _grid.CellCenterGlobal(targetCell);
@@ -89,11 +107,11 @@ public class AbilityController
         return true;
     }
 
-    private void ApplyEffects(Unit caster, Unit target, AbilityData ability, Vector2I targetCell)
+    private void ApplyEffects(Unit caster, ICombatTarget target, AbilityData ability, Vector2I targetCell)
     {
         int totalDamage = 0;
         foreach (var effect in ability.Effects)
-            totalDamage += effect.Apply(target, caster, _unitManager, targetCell);
+            totalDamage += effect.Apply(target, caster, _grid, targetCell);
 
         caster.NotifyDamageDealt(target, totalDamage);
     }

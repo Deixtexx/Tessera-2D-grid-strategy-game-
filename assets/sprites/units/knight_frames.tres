@@ -1,10 +1,9 @@
 [gd_resource type="SpriteFrames" format=3 uid="uid://ctj8strwkotf7"]
 
 [ext_resource type="Texture2D" uid="uid://b2e8rdic17bw1" path="res://assets/sprites/units/knight_combat_sheet_64x64.png" id="1_dly5f"]
-[ext_resource type="Texture2D" path="res://assets/sprites/units/knight_idle_sheet_64x64.png" id="2_idle"]
-[ext_resource type="Texture2D" path="res://assets/sprites/units/knight_attack_sheet.png" id="3_attack"]
-
-[ext_resource type="Texture2D" path="res://assets/sprites/units/knight_hurt_sheet_64x64.png" id="hurt_sheet"]
+[ext_resource type="Texture2D" uid="uid://dark8wc5dljy6" path="res://assets/sprites/units/knight_idle_sheet_64x64.png" id="2_idle"]
+[ext_resource type="Texture2D" uid="uid://d1vo2p6jdvnot" path="res://assets/sprites/units/knight_attack_sheet.png" id="3_attack"]
+[ext_resource type="Texture2D" uid="uid://cxqsdccima6ew" path="res://assets/sprites/units/knight_hurt_sheet_64x64.png" id="hurt_sheet"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_attack_0"]
 atlas = ExtResource("3_attack")
@@ -38,6 +37,14 @@ region = Rect2(192, 80, 96, 80)
 atlas = ExtResource("3_attack")
 region = Rect2(288, 80, 96, 80)
 
+[sub_resource type="AtlasTexture" id="AtlasTexture_idle_0"]
+atlas = ExtResource("2_idle")
+region = Rect2(0, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_idle_1"]
+atlas = ExtResource("2_idle")
+region = Rect2(64, 0, 64, 64)
+
 [sub_resource type="AtlasTexture" id="AtlasTexture_7cjc2"]
 atlas = ExtResource("1_dly5f")
 region = Rect2(0, 64, 64, 64)
@@ -54,22 +61,6 @@ region = Rect2(128, 64, 64, 64)
 atlas = ExtResource("1_dly5f")
 region = Rect2(192, 64, 64, 64)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_idle_0"]
-atlas = ExtResource("2_idle")
-region = Rect2(0, 0, 64, 64)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_idle_1"]
-atlas = ExtResource("2_idle")
-region = Rect2(64, 0, 64, 64)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_idle_2"]
-atlas = ExtResource("2_idle")
-region = Rect2(128, 0, 64, 64)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_idle_3"]
-atlas = ExtResource("2_idle")
-region = Rect2(192, 0, 64, 64)
-
 [sub_resource type="AtlasTexture" id="AtlasTexture_hurt_0"]
 atlas = ExtResource("hurt_sheet")
 region = Rect2(0, 0, 64, 64)
@@ -84,6 +75,14 @@ region = Rect2(128, 0, 64, 64)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_hurt_3"]
 atlas = ExtResource("hurt_sheet")
+region = Rect2(192, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_idle_2"]
+atlas = ExtResource("2_idle")
+region = Rect2(128, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_idle_3"]
+atlas = ExtResource("2_idle")
 region = Rect2(192, 0, 64, 64)
 
 [resource]
@@ -119,6 +118,23 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
+"texture": SubResource("AtlasTexture_idle_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_idle_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_idle_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_idle_0")
+}],
+"loop": 0,
+"name": &"deploy",
+"speed": 13.0
+}, {
+"frames": [{
+"duration": 1.0,
 "texture": SubResource("AtlasTexture_7cjc2")
 }, {
 "duration": 1.0,
@@ -136,6 +152,23 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
+"texture": SubResource("AtlasTexture_hurt_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_hurt_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_hurt_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_hurt_3")
+}],
+"loop": 0,
+"name": &"hurt",
+"speed": 15.0
+}, {
+"frames": [{
+"duration": 1.0,
 "texture": SubResource("AtlasTexture_idle_0")
 }, {
 "duration": 1.0,
@@ -150,38 +183,4 @@ animations = [{
 "loop": 1,
 "name": &"idle",
 "speed": 5.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_hurt_0")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_hurt_1")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_hurt_2")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_hurt_3")
-}],
-"loop": false,
-"name": &"hurt",
-"speed": 15.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_idle_0")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_idle_0")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_idle_1")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_idle_0")
-}],
-"loop": false,
-"name": &"deploy",
-"speed": 13.0
 }]

@@ -1,9 +1,10 @@
 [gd_resource type="Resource" script_class="AbilityData" format=3 uid="uid://dtn1cdd43jxks"]
 
+[ext_resource type="Texture2D" uid="uid://q36tmxcvkgf" path="res://assets/sprites/abilities/blessing_icon.png" id="1_icon"]
 [ext_resource type="Script" uid="uid://tdtecg2s7u8u" path="res://scripts/abilities/AbilityEffect.cs" id="1_u32vt"]
 [ext_resource type="Script" uid="uid://j2lkoesm7jyf" path="res://scripts/abilities/HealEffect.cs" id="2_23b60"]
 [ext_resource type="Script" uid="uid://dhsco7ypwxx4s" path="res://scripts/abilities/AbilityData.cs" id="2_df4qg"]
-[ext_resource type="SpriteFrames" path="res://assets/sprites/effects/blessing_frames.tres" id="3_blessing"]
+[ext_resource type="SpriteFrames" uid="uid://celqgcuqn0h21" path="res://assets/sprites/effects/blessing_frames.tres" id="3_blessing"]
 
 [sub_resource type="Resource" id="Resource_23b60"]
 script = ExtResource("2_23b60")
@@ -13,7 +14,9 @@ metadata/_custom_type_script = "uid://j2lkoesm7jyf"
 [resource]
 script = ExtResource("2_df4qg")
 AbilityName = "Blessing"
+Icon = ExtResource("1_icon")
 APCost = 3
+CooldownTurns = 2
 Target = 1
 CastAnimation = "attack"
 ImpactFrame = 2

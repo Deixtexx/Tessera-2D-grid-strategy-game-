@@ -3,9 +3,14 @@
 [ext_resource type="Script" path="res://scripts/buildings/BuildingData.cs" id="1_data"]
 [ext_resource type="PackedScene" path="res://scenes/buildings/SpellTowerVisual.tscn" id="2_visual"]
 
+[ext_resource type="Texture2D" path="res://assets/sprites/buildings/spell_tower_lab.png" id="3_portrait"]
+
 [resource]
 script = ExtResource("1_data")
 BuildingName = "Башня заклинаний"
 GoldCost = 75
+MaxHealth = 100
+Description = "Алхимическая станция со склянками и котлом."
+Portrait = ExtResource("3_portrait")
 FootprintSize = Vector2i(2, 2)
 VisualScene = ExtResource("2_visual")

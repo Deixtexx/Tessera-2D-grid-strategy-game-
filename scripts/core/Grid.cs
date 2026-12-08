@@ -13,6 +13,7 @@ public partial class Grid : TileMapLayer
 	[Export] public MessageUI MessageUI { get; set; }
 	[Export] public BattleResultUI BattleResult { get; set; }
 	[Export] public UnitDetailsUI UnitDetails { get; set; }
+	[Export] public BuildingData MainBuilding { get; set; }
 
 	[Export] public TileMapLayer HighlightLayer { get; set; }
 	[Export] public int HighlightSourceId { get; set; } = 1;
@@ -45,6 +46,7 @@ public partial class Grid : TileMapLayer
 
 	private bool _busy;
 	private bool _battleEnded;
+	private bool _mainBuildingsPlaced;
 
 	private Unit ControllableUnit => CanControl(_selection.SelectedUnit) ? _selection.SelectedUnit : null;
 
@@ -58,8 +60,56 @@ public partial class Grid : TileMapLayer
 	private Vector2I CellUnderMouse() => LocalToMap(ToLocal(GetGlobalMousePosition()));
 	public Vector2 CellCenterGlobal(Vector2I cell) => ToGlobal(MapToLocal(cell));
 
-	public bool IsCellOccupied(Vector2I cell) =>
-		UnitManager.IsCellOccupied(cell) || Buildings?.GetBuildingAt(cell) != null;
+	public ICombatTarget GetCombatTargetAt(Vector2I cell) =>
+		(ICombatTarget)UnitManager.GetUnitAt(cell) ?? Buildings?.GetBuildingAt(cell);
+
+	public bool IsCellOccupied(Vector2I cell) => GetCombatTargetAt(cell) != null;
+
+	internal bool HasClearTargetLine(Unit caster, Vector2I targetCell)
+	{
+		var cell = caster.GridPosition;
+		var delta = targetCell - cell;
+		var distance = delta.Abs();
+		var horizontal = new Vector2I(Math.Sign(delta.X), 0);
+		var vertical = new Vector2I(0, Math.Sign(delta.Y));
+		var crossed = Vector2I.Zero;
+		var target = GetCombatTargetAt(targetCell);
+
+		while (cell != targetCell)
+		{
+			// Compare the distances to the next grid edges from the ray's origin.
+			long nextX = (2L * crossed.X + 1) * distance.Y;
+			long nextY = (2L * crossed.Y + 1) * distance.X;
+			if (nextX == nextY)
+			{
+				// A corner is open when at least one of its neighboring cells is open.
+				if (IsBlocked(cell + horizontal) && IsBlocked(cell + vertical)) return false;
+				cell += horizontal + vertical;
+				crossed += Vector2I.One;
+			}
+			else if (nextX < nextY)
+			{
+				cell += horizontal;
+				crossed.X++;
+			}
+			else
+			{
+				cell += vertical;
+				crossed.Y++;
+			}
+
+			if (cell != targetCell && IsBlocked(cell)) return false;
+		}
+
+		return true;
+
+		bool IsBlocked(Vector2I position)
+		{
+			var occupant = GetCombatTargetAt(position);
+			return occupant != null && occupant != target
+				&& (occupant is Building || occupant.Team != caster.Team);
+		}
+	}
 
 	public Rect2I GetDeploymentZone(UnitData.Faction team)
 	{
@@ -114,11 +164,19 @@ public partial class Grid : TileMapLayer
 		_selection.SelectionChanged += OnSelectionChanged;
 
 		_movement = new MovementController(TurnManager, this);
-		_attack = new AttackController(TurnManager);
-		_ability = new AbilityController(this, UnitManager, TurnManager);
+		_attack = new AttackController(this, TurnManager);
+		_ability = new AbilityController(this, TurnManager);
 		_turn = new TurnController(UnitManager, TurnManager);
 		Buildings = new BuildingManager(this);
 		_deployment = new DeploymentController(this);
+
+		if (MainBuilding != null)
+		{
+			_mainBuildingsPlaced = Buildings.PlaceMainBuildings(MainBuilding);
+			if (!_mainBuildingsPlaced)
+				GD.PushError("Не удалось разместить главные здания по краям поля.");
+			Buildings.MainBuildingDestroyed += OnMainBuildingDestroyed;
+		}
 	}
 
 	public override void _UnhandledInput(InputEvent @event)
@@ -197,8 +255,8 @@ public partial class Grid : TileMapLayer
 
 		switch (_selection.Mode)
 		{
-			case InteractionMode.Move: HandleMoveClick(cell, UnitManager.GetUnitAt(cell)); break;
-			case InteractionMode.Attack: HandleAttackClick(UnitManager.GetUnitAt(cell)); break;
+			case InteractionMode.Move: HandleMoveClick(cell, GetCombatTargetAt(cell)); break;
+			case InteractionMode.Attack: HandleAttackClick(cell); break;
 			case InteractionMode.Ability: HandleAbilityClick(cell); break;
 		}
 	}
@@ -221,7 +279,8 @@ public partial class Grid : TileMapLayer
 
 		var hoveredCell = CellUnderMouse();
 		if (_previewCell == hoveredCell) return;
-		if (!_ability.IsInTargetingPattern(hoveredCell, caster, ability))
+		if (!_ability.IsInTargetingPattern(hoveredCell, caster, ability)
+			|| !_ability.HasClearTargetLine(caster, ability, hoveredCell))
 		{
 			ClearPreview();
 			return;
@@ -287,16 +346,16 @@ public partial class Grid : TileMapLayer
 		MessageUI.ShowMessage(message, Colors.OrangeRed);
 	}
 
-	private void HandleMoveClick(Vector2I cell, Unit unitAtCell)
+	private void HandleMoveClick(Vector2I cell, ICombatTarget target)
 	{
-		if (unitAtCell != null)
+		if (target != null)
 		{
-			if (_selection.SelectedUnit == unitAtCell)
+			if (_selection.SelectedTarget == target)
 			{
 				_selection.Deselect();
 				return;
 			}
-			_selection.SelectUnit(unitAtCell);
+			_selection.Select(target);
 			return;
 		}
 
@@ -329,20 +388,23 @@ public partial class Grid : TileMapLayer
 		}
 	}
 
-	private async void HandleAttackClick(Unit target)
+	private async void HandleAttackClick(Vector2I cell)
 	{
 		AttackController.AttackResult result;
 		_busy = true;
-		try { result = await _attack.TryAttack(ControllableUnit, target); }
+		try { result = await _attack.TryAttack(ControllableUnit, GetCombatTargetAt(cell), cell); }
 		catch (Exception exception) { GD.PushError($"Attack failed: {exception}"); return; }
-		finally { _busy = false; }
+		finally
+		{
+			_busy = false;
+			if (IsInsideTree()) CheckBattleOutcome();
+		}
 
-		if (!IsInsideTree()) return;
+		if (!IsInsideTree() || _battleEnded) return;
 
 		if (result is AttackController.AttackResult.Success or AttackController.AttackResult.Interrupted)
 		{
 			_selection.Deselect();
-			CheckBattleOutcome();
 			return;
 		}
 
@@ -353,6 +415,7 @@ public partial class Grid : TileMapLayer
 			AttackController.AttackResult.NoTarget => "Нет цели",
 			AttackController.AttackResult.AllyTarget => "Нельзя атаковать союзника",
 			AttackController.AttackResult.OutOfRange => "Цель вне паттерна атаки",
+			AttackController.AttackResult.LineBlocked => "Линия атаки перекрыта",
 			AttackController.AttackResult.NotEnoughAP => "Недостаточно AP",
 			_ => null
 		};
@@ -367,24 +430,30 @@ public partial class Grid : TileMapLayer
 		_busy = true;
 		try { result = await _ability.TryUseAbility(ControllableUnit, ability, cell); }
 		catch (Exception exception) { GD.PushError($"Ability failed: {exception}"); return; }
-		finally { _busy = false; }
+		finally
+		{
+			_busy = false;
+			if (IsInsideTree()) CheckBattleOutcome();
+		}
 
-		if (!IsInsideTree()) return;
+		if (!IsInsideTree() || _battleEnded) return;
 
 		if (result is AbilityController.AbilityResult.Success or AbilityController.AbilityResult.Interrupted)
 		{
 			_selection.Deselect();
-			CheckBattleOutcome();
 			return;
 		}
 
 		string message = result switch
 		{
 			AbilityController.AbilityResult.NoAbility => "Способность не выбрана",
+			AbilityController.AbilityResult.OnCooldown => "Способность ещё перезаряжается",
 			AbilityController.AbilityResult.Stunned => "Юнит оглушён",
 			AbilityController.AbilityResult.NotEnoughAP => "Недостаточно AP",
 			AbilityController.AbilityResult.CellOccupied => "Клетка занята",
 			AbilityController.AbilityResult.OutOfRange => "Цель вне зоны способности",
+			AbilityController.AbilityResult.LineBlocked => "Линия до цели перекрыта",
+			AbilityController.AbilityResult.TargetImmune => "Сферу можно повредить только обычной атакой",
 			AbilityController.AbilityResult.InvalidTarget => ability.Target switch
 			{
 				AbilityTargetType.Enemy => "Нужна вражеская цель",
@@ -398,22 +467,25 @@ public partial class Grid : TileMapLayer
 			MessageUI.ShowMessage(message, Colors.Red);
 	}
 
+	private void OnMainBuildingDestroyed()
+	{
+		if (!_busy) CheckBattleOutcome();
+	}
+
 	private void CheckBattleOutcome()
 	{
-		if (!UnitManager.BothTeamsDeployed) return;
+		if (_battleEnded || !_mainBuildingsPlaced) return;
 
-		bool playerAlive = false;
-		bool enemyAlive = false;
-		foreach (var unit in UnitManager.GetAllUnits())
-		{
-			playerAlive |= unit.Team == UnitData.Faction.Player;
-			enemyAlive |= unit.Team == UnitData.Faction.Enemy;
-			if (playerAlive && enemyAlive) return;
-		}
+		bool blueAlive = Buildings.GetMainBuilding(UnitData.Faction.Player) != null;
+		bool redAlive = Buildings.GetMainBuilding(UnitData.Faction.Enemy) != null;
+		if (blueAlive && redAlive) return;
 
 		_battleEnded = true;
-		UnitData.Faction? winner = playerAlive ? UnitData.Faction.Player
-			: enemyAlive ? UnitData.Faction.Enemy : null;
+		_deployment.Cancel();
+		_selection.Deselect();
+
+		UnitData.Faction? winner = blueAlive ? UnitData.Faction.Player
+			: redAlive ? UnitData.Faction.Enemy : null;
 		BattleResult?.ShowResult(winner);
 	}
 
@@ -425,7 +497,7 @@ public partial class Grid : TileMapLayer
 
 		var unit = _selection.SelectedUnit;
 		bool canControl = CanControl(unit);
-		UnitDetails?.Inspect(unit, canControl);
+		UnitDetails?.Inspect(_selection.SelectedTarget, canControl);
 		if (!canControl) return;
 
 		switch (_selection.Mode)
@@ -437,18 +509,18 @@ public partial class Grid : TileMapLayer
 					.Select(entry => entry.Key));
 				break;
 			case InteractionMode.Attack:
-				_highlight.ShowAttackCells(GetCellsInPattern(unit.GridPosition, unit.Data.AttackPattern));
+				_highlight.ShowAttackCells(_attack.GetReachableCells(unit));
 				break;
 			case InteractionMode.Ability:
 				var ability = _selection.SelectedAbility;
-				_highlight.ShowAbilityRange(GetCellsInPattern(unit.GridPosition, ability.TargetingPattern));
+				_highlight.ShowAbilityRange(_ability.GetReachableCells(unit, ability));
 				break;
 		}
 	}
 
 	private void SelectAbilityByIndex(int index)
 	{
-		if (_selection.SelectedUnit == null)
+		if (_selection.SelectedTarget == null)
 		{
 			MessageUI.ShowMessage("Сначала выберите юнита", Colors.Red);
 			return;
@@ -464,7 +536,15 @@ public partial class Grid : TileMapLayer
 			return;
 		}
 
-		_selection.SelectAbility(abilities[index]);
-		MessageUI.ShowMessage($"Выбрана способность: {abilities[index].AbilityName}", Colors.Yellow);
+		var ability = abilities[index];
+		int remaining = unit.GetRemainingCooldown(ability);
+		if (remaining > 0)
+		{
+			MessageUI.ShowMessage($"{ability.AbilityName} · перезарядка {remaining} х.", Colors.Yellow);
+			return;
+		}
+
+		_selection.SelectAbility(ability);
+		MessageUI.ShowMessage($"Выбрана способность: {ability.AbilityName}", Colors.Yellow);
 	}
 }
