@@ -11,9 +11,6 @@ public partial class PassiveAbility : Resource
     // Вызывается перед нанесением урона, позволяет изменить его
     public virtual int ModifyOutgoingDamage(int damage, Unit attacker, Unit target) => damage;
 
-    // Хук: вызывается, когда юнит должен получить статус
-    public virtual bool CanReceiveStatus(StatusInstance status, Unit unit) => true;
-
     // Хук: вызывается в начале хода юнита (или при смене хода)
     public virtual void OnTurnStart(Unit unit) { }
 

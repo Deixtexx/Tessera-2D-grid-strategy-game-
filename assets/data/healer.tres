@@ -9,6 +9,8 @@
 [resource]
 script = ExtResource("2_uou4h")
 UnitName = "Healer"
+RecruitName = "Целитель"
+GoldCost = 45
 Visuals = ExtResource("4_472l8")
 AttackDamage = 5
 AttackAPCost = 2

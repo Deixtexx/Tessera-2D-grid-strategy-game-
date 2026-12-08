@@ -25,7 +25,6 @@ Target = 4
 CastAnimation = "dash_slash"
 ImpactFrame = 1
 TargetingPattern = Array[Vector2i]([Vector2i(1, 0), Vector2i(2, 0), Vector2i(-1, 0), Vector2i(-2, 0), Vector2i(0, -1), Vector2i(0, -2), Vector2i(0, 1), Vector2i(0, 2), Vector2i(1, 1), Vector2i(2, 2), Vector2i(-1, -1), Vector2i(-2, -2), Vector2i(1, -1), Vector2i(2, -2), Vector2i(-1, 1), Vector2i(-2, 2), Vector2i(2, 1), Vector2i(1, 2), Vector2i(-2, 1), Vector2i(1, -2), Vector2i(2, -1), Vector2i(-1, 2), Vector2i(-2, -1), Vector2i(-1, -2)])
-EffectPattern = Array[Vector2i]([Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)])
 Effects = Array[ExtResource("1_chv8e")]([SubResource("Resource_fvhq4"), SubResource("Resource_efa0s")])
 VfxFrames = ExtResource("4_vfx")
 ImpactScale = 3.2

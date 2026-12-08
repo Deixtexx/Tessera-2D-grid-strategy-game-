@@ -1,0 +1,135 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/DeploymentUI.cs" id="1_ui"]
+[ext_resource type="Script" path="res://scripts/units/UnitData.cs" id="2_unit_data"]
+[ext_resource type="Script" path="res://scripts/buildings/BuildingData.cs" id="3_building_data"]
+[ext_resource type="Resource" path="res://assets/data/knight.tres" id="4_knight"]
+[ext_resource type="Resource" path="res://assets/data/archer.tres" id="5_archer"]
+[ext_resource type="Resource" path="res://assets/data/healer.tres" id="6_healer"]
+[ext_resource type="Resource" path="res://assets/data/thug.tres" id="7_thug"]
+[ext_resource type="Resource" path="res://assets/data/mage.tres" id="8_mage"]
+[ext_resource type="Resource" path="res://assets/data/buildings/spell_tower.tres" id="9_tower"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+bg_color = Color(0.0667, 0.051, 0.0784, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.5961, 0.3922, 0.251, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_offer"]
+content_margin_left = 12.0
+content_margin_right = 10.0
+bg_color = Color(0.149, 0.117, 0.145, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_left = 3
+corner_radius_bottom_right = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hover"]
+content_margin_left = 12.0
+content_margin_right = 10.0
+bg_color = Color(0.29, 0.207, 0.182, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_left = 3
+corner_radius_bottom_right = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_disabled"]
+content_margin_left = 12.0
+content_margin_right = 10.0
+bg_color = Color(0.1, 0.085, 0.11, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_left = 3
+corner_radius_bottom_right = 3
+
+[sub_resource type="Theme" id="Theme_deployment"]
+default_font_size = 16
+Button/colors/font_color = Color(1, 0.9294, 0.8, 1)
+Button/colors/font_hover_color = Color(1, 0.96, 0.86, 1)
+Button/colors/font_disabled_color = Color(0.53, 0.48, 0.5, 1)
+Button/styles/normal = SubResource("StyleBoxFlat_offer")
+Button/styles/hover = SubResource("StyleBoxFlat_hover")
+Button/styles/pressed = SubResource("StyleBoxFlat_hover")
+Button/styles/disabled = SubResource("StyleBoxFlat_disabled")
+
+[node name="DeploymentPanel" type="PanelContainer"]
+offset_left = 28.0
+offset_top = 102.0
+offset_right = 322.0
+offset_bottom = 548.0
+theme = SubResource("Theme_deployment")
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+script = ExtResource("1_ui")
+Recruits = Array[ExtResource("2_unit_data")]([ExtResource("4_knight"), ExtResource("5_archer"), ExtResource("6_healer"), ExtResource("7_thug"), ExtResource("8_mage")])
+Buildings = Array[ExtResource("3_building_data")]([ExtResource("9_tower")])
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 14
+
+[node name="Content" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Margin/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9294, 0.8, 1)
+theme_override_font_sizes/font_size = 22
+text = "Размещение"
+
+[node name="Gold" type="HBoxContainer" parent="Margin/Content"]
+layout_mode = 2
+
+[node name="Blue" type="Label" parent="Margin/Content/Gold"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 19
+
+[node name="Red" type="Label" parent="Margin/Content/Gold"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 19
+horizontal_alignment = 2
+
+[node name="Income" type="Label" parent="Margin/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.83, 0.73, 0.66, 1)
+theme_override_font_sizes/font_size = 14
+
+[node name="Divider" type="HSeparator" parent="Margin/Content"]
+layout_mode = 2
+
+[node name="UnitLabel" type="Label" parent="Margin/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.83, 0.73, 0.66, 1)
+theme_override_font_sizes/font_size = 14
+text = "Найм"
+
+[node name="Units" type="VBoxContainer" parent="Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="BuildingLabel" type="Label" parent="Margin/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.83, 0.73, 0.66, 1)
+theme_override_font_sizes/font_size = 14
+text = "Строительство"
+
+[node name="Buildings" type="VBoxContainer" parent="Margin/Content"]
+layout_mode = 2
+
+[node name="Help" type="Label" parent="Margin/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.83, 0.73, 0.66, 1)
+theme_override_font_sizes/font_size = 14
+text = "ЛКМ — поставить · ПКМ — отмена"

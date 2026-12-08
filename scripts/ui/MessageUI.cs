@@ -6,9 +6,7 @@ public partial class MessageUI : Label
 
     public override void _Ready()
     {
-        _timer = new Timer();
-        _timer.WaitTime = 2.0; // сообщение висит 2 секунды
-        _timer.OneShot = true;
+        _timer = new Timer { WaitTime = 2.0, OneShot = true };
         _timer.Timeout += HideMessage;
         AddChild(_timer);
     }
@@ -16,14 +14,9 @@ public partial class MessageUI : Label
     public void ShowMessage(string message, Color? color = null)
     {
         Text = message;
-        Modulate = new Color(1, 1, 1, 1); // непрозрачный
-        if (color.HasValue)
-            Modulate = color.Value;
+        Modulate = color ?? Colors.White;
         _timer.Start();
     }
 
-    private void HideMessage()
-    {
-        Modulate = new Color(1, 1, 1, 0); // прозрачный
-    }
+    private void HideMessage() => Modulate = new Color(1, 1, 1, 0);
 }

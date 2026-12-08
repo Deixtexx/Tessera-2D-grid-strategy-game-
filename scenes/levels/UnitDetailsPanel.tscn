@@ -1,0 +1,184 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/UnitDetailsUI.cs" id="1_details"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+bg_color = Color(0.0667, 0.051, 0.0784, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.5961, 0.3922, 0.251, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_portrait"]
+bg_color = Color(0.149, 0.117, 0.145, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.37, 0.27, 0.23, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_health_track"]
+bg_color = Color(0.25, 0.12, 0.16, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_left = 2
+corner_radius_bottom_right = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_health_fill"]
+bg_color = Color(0.58, 0.87, 0.55, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_left = 2
+corner_radius_bottom_right = 2
+
+[sub_resource type="Theme" id="Theme_details"]
+default_font_size = 16
+Label/colors/font_color = Color(1, 0.9294, 0.8, 1)
+
+[node name="UnitDetailsPanel" type="PanelContainer"]
+visible = false
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -348.0
+offset_top = 102.0
+offset_right = -28.0
+offset_bottom = 381.0
+grow_horizontal = 0
+mouse_filter = 2
+theme = SubResource("Theme_details")
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+script = ExtResource("1_details")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 14
+
+[node name="Content" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Header" type="HBoxContainer" parent="Margin/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Portrait" type="PanelContainer" parent="Margin/Content/Header"]
+custom_minimum_size = Vector2(62, 62)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_portrait")
+
+[node name="Texture" type="TextureRect" parent="Margin/Content/Header/Portrait"]
+texture_filter = 1
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Identity" type="VBoxContainer" parent="Margin/Content/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+alignment = 1
+
+[node name="UnitName" type="Label" parent="Margin/Content/Header/Identity"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text_overrun_behavior = 3
+
+[node name="Faction" type="Label" parent="Margin/Content/Header/Identity"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+
+[node name="Access" type="Label" parent="Margin/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.83, 0.73, 0.66, 1)
+theme_override_font_sizes/font_size = 14
+
+[node name="Health" type="HBoxContainer" parent="Margin/Content"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Caption" type="Label" parent="Margin/Content/Health"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Здоровье"
+
+[node name="Value" type="Label" parent="Margin/Content/Health"]
+layout_mode = 2
+horizontal_alignment = 2
+
+[node name="HealthBar" type="ProgressBar" parent="Margin/Content"]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_health_track")
+theme_override_styles/fill = SubResource("StyleBoxFlat_health_fill")
+step = 0.0
+show_percentage = false
+
+[node name="StatsDivider" type="HSeparator" parent="Margin/Content"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Attack" type="HBoxContainer" parent="Margin/Content"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Caption" type="Label" parent="Margin/Content/Attack"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Атака"
+
+[node name="Value" type="Label" parent="Margin/Content/Attack"]
+layout_mode = 2
+horizontal_alignment = 2
+
+[node name="Movement" type="HBoxContainer" parent="Margin/Content"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Caption" type="Label" parent="Margin/Content/Movement"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Движение"
+
+[node name="Value" type="Label" parent="Margin/Content/Movement"]
+layout_mode = 2
+horizontal_alignment = 2
+
+[node name="AbilityDivider" type="HSeparator" parent="Margin/Content"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="AbilityCaption" type="Label" parent="Margin/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.83, 0.73, 0.66, 1)
+theme_override_font_sizes/font_size = 14
+text = "Способности"
+
+[node name="Abilities" type="Label" parent="Margin/Content"]
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="Passives" type="Label" parent="Margin/Content"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.83, 0.73, 0.66, 1)
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3

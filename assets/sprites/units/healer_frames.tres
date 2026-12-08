@@ -104,4 +104,21 @@ animations = [{
 "loop": false,
 "name": &"hurt",
 "speed": 15.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_q0d4w")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_q0d4w")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vve20")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_q0d4w")
+}],
+"loop": false,
+"name": &"deploy",
+"speed": 13.0
 }]

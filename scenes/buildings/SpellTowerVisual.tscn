@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/buildings/spell_tower_lab.png" id="1_lab"]
+[ext_resource type="Script" path="res://scripts/visuals/CauldronBubbles.cs" id="2_bubbles"]
+
+[node name="SpellTowerVisual" type="Node2D"]
+texture_filter = 1
+
+[node name="Lab" type="Sprite2D" parent="."]
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("1_lab")
+
+[node name="Bubbles" type="Node2D" parent="."]
+position = Vector2(0, 2.5)
+script = ExtResource("2_bubbles")

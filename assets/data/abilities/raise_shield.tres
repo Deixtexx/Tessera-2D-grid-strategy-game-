@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="AbilityData" format=3]
+
+[ext_resource type="Script" uid="uid://dhsco7ypwxx4s" path="res://scripts/abilities/AbilityData.cs" id="1_ability"]
+[ext_resource type="Script" uid="uid://tdtecg2s7u8u" path="res://scripts/abilities/AbilityEffect.cs" id="2_effect"]
+[ext_resource type="Script" uid="uid://cncft5siw8hs8" path="res://scripts/abilities/StatusEffect.cs" id="3_status"]
+[ext_resource type="SpriteFrames" path="res://assets/sprites/effects/knight_guard_frames.tres" id="4_vfx"]
+
+[sub_resource type="Resource" id="Resource_guard"]
+script = ExtResource("3_status")
+Status = 3
+Duration = 1
+Power = 50
+
+[resource]
+script = ExtResource("1_ability")
+AbilityName = "Raise Shield"
+APCost = 2
+Target = 2
+CastAnimation = "guard"
+ImpactFrame = 2
+TargetingPattern = Array[Vector2i]([Vector2i(0, 0)])
+Effects = Array[ExtResource("2_effect")]([SubResource("Resource_guard")])
+VfxFrames = ExtResource("4_vfx")
+ImpactScale = 1.2
+ImpactOffset = Vector2(0, -34)

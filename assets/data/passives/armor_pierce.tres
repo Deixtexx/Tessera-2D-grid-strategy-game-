@@ -4,4 +4,5 @@
 
 [resource]
 script = ExtResource("1_kn1le")
+PassiveName = "Пробивание брони"
 metadata/_custom_type_script = "uid://bv7knlfmd8k5q"

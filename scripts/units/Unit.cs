@@ -7,35 +7,47 @@ public partial class Unit : Node2D
 {
     [Export] public UnitData Data { get; set; }
 
+    public UnitData.Faction Team => SpawnTeam ?? Data.Team;
+    internal UnitData.Faction? SpawnTeam { get; set; }
+
     public Vector2I GridPosition { get; set; }
     public int CurrentHealth { get; private set; }
     private bool IsDefeated => CurrentHealth <= 0;
 
     public event Action<Unit, Vector2I, Vector2I> UnitMoved;
     public event Action<Unit> UnitDied;
+    public event Action HealthChanged;
+    public event Action<int, int> GuardMitigatedDamage;
 
-    // статусы юнита
-    private List<StatusInstance> _statuses = new();
+    private readonly List<StatusInstance> _statuses = new();
 
     private Sprite2D _selectionFrame;
-
-    private Sprite2D _teamFrame;
-
+    private Line2D _teamFrame;
+    private ProgressBar _healthBar;
     private AnimatedSprite2D _anim;
+    private Node2D _shadow;
+    private AnimatedSprite2D _landingDust;
     private AnimatedSprite2D _damageHit;
+    private AnimatedSprite2D _guardAura;
     private bool _playingAction;
     private bool _hurtPending;
 
     public override void _Ready()
     {
         _selectionFrame = GetNode<Sprite2D>("SelectionFrame");
-        _teamFrame = GetNode<Sprite2D>("TeamFrame");
+        _teamFrame = GetNode<Line2D>("TeamFrame");
+        _healthBar = GetNode<ProgressBar>("HealthBar");
         _selectionFrame.Visible = false;
+
+        _shadow = GetNode<Node2D>("Shadow");
+        _landingDust = GetNode<AnimatedSprite2D>("LandingDust");
+        _landingDust.AnimationFinished += _landingDust.Hide;
 
         _anim = GetNode<AnimatedSprite2D>("Visual");
         _anim.AnimationFinished += OnHurtPlaybackEnded;
         _anim.AnimationLooped += OnHurtPlaybackEnded;
         _damageHit = GetNodeOrNull<AnimatedSprite2D>("DamageHit");
+        _guardAura = GetNodeOrNull<AnimatedSprite2D>("GuardAura");
         if (_damageHit != null)
             _damageHit.AnimationFinished += _damageHit.Hide;
 
@@ -43,7 +55,8 @@ public partial class Unit : Node2D
         {
             if (Data.Visuals != null)
                 _anim.SpriteFrames = Data.Visuals;
-            CurrentHealth = Data.MaxHealth;
+            _healthBar.MaxValue = Data.MaxHealth;
+            SetHealth(Data.MaxHealth);
         }
 
         PlayIdleAnimation();
@@ -78,13 +91,24 @@ public partial class Unit : Node2D
         foreach (var passive in Data.Passives)
             finalDamage = passive.ModifyIncomingDamage(finalDamage, this);
 
-        CurrentHealth -= finalDamage;
+        int damageBeforeGuard = finalDamage;
+        var guard = _statuses.Find(s => s.Type == StatusEffect.StatusType.Guard);
+        if (guard != null && finalDamage > 0)
+        {
+            int reduction = Mathf.Clamp(guard.Power, 0, 100);
+            finalDamage = Mathf.CeilToInt(finalDamage * (100 - reduction) / 100f);
+        }
+
+        SetHealth(CurrentHealth - finalDamage);
         GD.Print($"{Data.UnitName}: -{finalDamage} HP, осталось {CurrentHealth}/{Data.MaxHealth}");
+        if (finalDamage < damageBeforeGuard)
+            GuardMitigatedDamage?.Invoke(damageBeforeGuard, finalDamage);
 
         if (IsDefeated)
         {
             SetSelected(false);
             SetTeamFrameVisible(false);
+            SetGuardAura(false);
             UnitDied?.Invoke(this);
         }
 
@@ -97,22 +121,29 @@ public partial class Unit : Node2D
     {
         if (IsDefeated) return;
 
-        CurrentHealth = Mathf.Min(CurrentHealth + amount, Data.MaxHealth);
+        SetHealth(Mathf.Min(CurrentHealth + amount, Data.MaxHealth));
         GD.Print($"{Data.UnitName}: +{amount} HP, теперь {CurrentHealth}/{Data.MaxHealth}");
+    }
+
+    private void SetHealth(int health)
+    {
+        if (CurrentHealth == health) return;
+
+        CurrentHealth = health;
+        _healthBar.Value = health;
+        _healthBar.Visible = !IsDefeated;
+        HealthChanged?.Invoke();
     }
 
     public void ApplyStatus(StatusInstance status)
     {
         if (IsDefeated) return;
 
-        // Ищем существующий статус того же типа
         var existing = _statuses.Find(s => s.Type == status.Type);
 
         if (existing != null)
         {
-            // Не стакаем, но обновляем длительность до максимума
             existing.RemainingTurns = Mathf.Max(existing.RemainingTurns, status.RemainingTurns);
-            // Для яда/огня можно также обновить Power до максимума
             existing.Power = Mathf.Max(existing.Power, status.Power);
             GD.Print($"{Data.UnitName}: статус {status.Type} обновлён до {existing.RemainingTurns} ходов");
         }
@@ -121,28 +152,42 @@ public partial class Unit : Node2D
             _statuses.Add(status);
             GD.Print($"{Data.UnitName} получил статус {status.Type} на {status.RemainingTurns} ходов");
         }
+
+        if (status.Type == StatusEffect.StatusType.Guard)
+            SetGuardAura(true);
     }
 
-    public void TickStatuses()
+    private void SetGuardAura(bool active)
     {
+        if (_guardAura == null) return;
+
+        _guardAura.Visible = active;
+        if (active)
+            _guardAura.Play("pulse");
+        else
+            _guardAura.Stop();
+    }
+
+    public void TickStatuses(UnitData.Faction startingTeam)
+    {
+        // Защита действует до начала следующего хода команды юнита.
+        if (Team == startingTeam)
+        {
+            var guard = _statuses.Find(s => s.Type == StatusEffect.StatusType.Guard);
+            if (guard != null && --guard.RemainingTurns <= 0)
+            {
+                _statuses.Remove(guard);
+                SetGuardAura(false);
+            }
+        }
+
         foreach (var status in _statuses.ToArray())
         {
-            switch (status.Type)
-            {
-                case StatusEffect.StatusType.Poison:
-                    TakeDamage(status.Power);
-                    GD.Print($"{Data.UnitName}: яд наносит {status.Power} урона");
-                    break;
-                case StatusEffect.StatusType.Burn:
-                    TakeDamage(status.Power);
-                    GD.Print($"{Data.UnitName}: огонь наносит {status.Power} урона");
-                    break;
-                case StatusEffect.StatusType.Stun:
-                    GD.Print($"{Data.UnitName} оглушён");
-                    break;
-            }
-            status.RemainingTurns--;
-            if (status.RemainingTurns <= 0)
+            if (status.Type == StatusEffect.StatusType.Guard) continue;
+            if (status.Type is StatusEffect.StatusType.Poison or StatusEffect.StatusType.Burn)
+                TakeDamage(status.Power);
+
+            if (--status.RemainingTurns <= 0)
                 _statuses.Remove(status);
             if (IsDefeated) break;
         }
@@ -150,10 +195,17 @@ public partial class Unit : Node2D
 
     public bool IsStunned() => _statuses.Exists(s => s.Type == StatusEffect.StatusType.Stun);
 
-    public int GetStunRemainingTurns()
+    public int ModifyOutgoingDamage(int damage, Unit target)
     {
-        var stun = _statuses.Find(s => s.Type == StatusEffect.StatusType.Stun);
-        return stun?.RemainingTurns ?? 0;
+        foreach (var passive in Data.Passives)
+            damage = passive.ModifyOutgoingDamage(damage, this, target);
+        return damage;
+    }
+
+    public void NotifyDamageDealt(Unit target, int damage)
+    {
+        foreach (var passive in Data.Passives)
+            passive.OnDealDamage(this, target, damage);
     }
 
     public void OnTurnStart()
@@ -168,12 +220,39 @@ public partial class Unit : Node2D
             _anim.FlipH = cell.X < GridPosition.X;
     }
 
+    public void PlayDeploymentAnimation()
+    {
+        if (CanPlayAnimation("deploy"))
+            _anim.Play("deploy");
+
+        var groundedPosition = _anim.Position;
+        _anim.Position = groundedPosition - new Vector2(0, 23);
+        _shadow.Scale = Vector2.One * 0.55f;
+
+        var landing = CreateTween().SetParallel();
+        landing.TweenProperty(_anim, "position", groundedPosition, 0.17)
+            .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+        landing.TweenProperty(_shadow, "scale", Vector2.One, 0.17);
+        landing.Chain().TweenCallback(Callable.From(PlayLandingDust));
+        landing.Chain().TweenProperty(_anim, "position", groundedPosition - new Vector2(0, 2), 0.045);
+        landing.Chain().TweenProperty(_anim, "position", groundedPosition, 0.09);
+        landing.Finished += () =>
+        {
+            if (_anim.Animation == "deploy")
+                PlayIdleAnimation();
+        };
+    }
+
+    private void PlayLandingDust()
+    {
+        _landingDust.Show();
+        _landingDust.Play("impact");
+    }
+
     private void PlayIdleAnimation()
     {
-        if (_anim.SpriteFrames.HasAnimation("idle"))
-        {
+        if (CanPlayAnimation("idle"))
             _anim.Play("idle");
-        }
     }
 
     private void ShowDamageReaction()

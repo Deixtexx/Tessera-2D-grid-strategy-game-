@@ -3,66 +3,59 @@ using System.Collections.Generic;
 
 public class MovementController
 {
-    private UnitManager _unitManager;
-    private TurnManager _turnManager;
-    private Grid _grid;
-    private int _mapWidth, _mapHeight;
-
     public enum MoveResult { Success, NotEnoughAP, Unreachable, CellOccupied, Stunned }
 
-    public MovementController(UnitManager unitManager, TurnManager turnManager, Grid grid, int mapWidth, int mapHeight)
+    private static readonly Vector2I[] Directions =
     {
-        _unitManager = unitManager;
+        Vector2I.Up, Vector2I.Down, Vector2I.Left, Vector2I.Right
+    };
+
+    private readonly TurnManager _turnManager;
+    private readonly Grid _grid;
+
+    public MovementController(TurnManager turnManager, Grid grid)
+    {
         _turnManager = turnManager;
         _grid = grid;
-        _mapWidth = mapWidth;
-        _mapHeight = mapHeight;
     }
 
-    public void GetReachableCells(Unit unit, out Dictionary<Vector2I, int> costs)
+    public Dictionary<Vector2I, int> GetReachableCosts(Unit unit)
     {
-        costs = new Dictionary<Vector2I, int>();
-        if (unit?.Data == null) return;
-
-        var queue = new Queue<(Vector2I cell, int cost)>();
         Vector2I start = unit.GridPosition;
-        costs[start] = 0;
-        queue.Enqueue((start, 0));
+        var costs = new Dictionary<Vector2I, int> { [start] = 0 };
+        var queue = new PriorityQueue<Vector2I, int>();
+        queue.Enqueue(start, 0);
 
-        Vector2I[] dirs = { Vector2I.Up, Vector2I.Down, Vector2I.Left, Vector2I.Right };
-
-        while (queue.Count > 0)
+        while (queue.TryDequeue(out var current, out int currentCost))
         {
-            var (current, currentCost) = queue.Dequeue();
-            if (currentCost > costs[current]) continue;      // устаревшая запись в очереди
+            if (currentCost != costs[current]) continue;
 
-            foreach (var dir in dirs)
+            foreach (var direction in Directions)
             {
-                Vector2I next = current + dir;
-                if (next.X < 0 || next.X >= _mapWidth || next.Y < 0 || next.Y >= _mapHeight) continue;
-                if (_unitManager.IsCellOccupied(next)) continue;
+                var next = current + direction;
+                if (!_grid.IsInsideBoard(next) || _grid.IsCellOccupied(next)) continue;
 
-                int step = GetMoveCost(next, unit.Data.Movement) * unit.Data.MoveAPCostPerCell;
-                if (step < 0) continue;
+                int stepCost = GetMoveCost(next, unit.Data.Movement) * unit.Data.MoveAPCostPerCell;
+                if (stepCost < 0) continue;
 
-                int newCost = currentCost + step;
-                if (costs.TryGetValue(next, out int known) && known <= newCost) continue;
+                int newCost = currentCost + stepCost;
+                if (costs.TryGetValue(next, out int knownCost) && knownCost <= newCost) continue;
 
                 costs[next] = newCost;
-                queue.Enqueue((next, newCost));
+                queue.Enqueue(next, newCost);
             }
         }
 
-        costs.Remove(start);   // своя клетка — не цель перемещения
+        costs.Remove(start);
+        return costs;
     }
 
-    public MoveResult TryMove(Unit unit, Vector2I targetCell, Dictionary<Vector2I, int> costs)
+    public MoveResult TryMove(Unit unit, Vector2I targetCell, IReadOnlyDictionary<Vector2I, int> costs)
     {
-        if (unit == null) return MoveResult.Unreachable;
+        if (unit == null || costs == null) return MoveResult.Unreachable;
         if (unit.IsStunned()) return MoveResult.Stunned;
-        if (_unitManager.IsCellOccupied(targetCell)) return MoveResult.CellOccupied;
+        if (_grid.IsCellOccupied(targetCell)) return MoveResult.CellOccupied;
         if (!costs.TryGetValue(targetCell, out int apCost)) return MoveResult.Unreachable;
-        if (apCost > _turnManager.CurrentAP) return MoveResult.NotEnoughAP;
         if (!_turnManager.TrySpendAP(apCost)) return MoveResult.NotEnoughAP;
 
         unit.MoveTo(targetCell, _grid.CellCenterGlobal(targetCell));

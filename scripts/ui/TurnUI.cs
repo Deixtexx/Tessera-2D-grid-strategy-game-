@@ -11,9 +11,15 @@ public partial class TurnUI : Label
         UpdateText();
     }
 
-    public void UpdateText()
+    public override void _ExitTree()
     {
-        if (TurnManager == null) return;
-        Text = $"Ход: {TurnManager.CurrentTeam} | AP: {TurnManager.CurrentAP}/{TurnManager.APPerTurn}";
+        if (IsInstanceValid(TurnManager))
+            TurnManager.TurnChanged -= UpdateText;
+    }
+
+    private void UpdateText()
+    {
+        AddThemeColorOverride("font_color", FactionStyle.GetColor(TurnManager.CurrentTeam));
+        Text = $"Ход: {FactionStyle.GetName(TurnManager.CurrentTeam)} | AP: {TurnManager.CurrentAP}/{TurnManager.APPerTurn}";
     }
 }
