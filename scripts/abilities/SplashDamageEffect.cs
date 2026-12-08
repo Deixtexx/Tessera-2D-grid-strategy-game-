@@ -15,14 +15,18 @@ public partial class SplashDamageEffect : AbilityEffect
 
     public override IEnumerable<Vector2I> GetEffectOffsets() => SplashOffsets;
 
-    public override int Apply(Unit target, Unit caster, UnitManager unitManager, Vector2I targetCell)
+    public override int Apply(ICombatTarget target, Unit caster, Grid grid, Vector2I targetCell)
     {
         int total = 0;
+        var hit = new HashSet<ICombatTarget>();
         foreach (var offset in SplashOffsets)
         {
-            var unitAtCell = unitManager.GetUnitAt(targetCell + offset);
-            if (unitAtCell == null || unitAtCell.Team == caster.Team) continue;
-            total += unitAtCell.TakeDamage(caster.ModifyOutgoingDamage(Damage, unitAtCell));
+            var targetAtCell = grid.GetCombatTargetAt(targetCell + offset);
+            if (targetAtCell == null || targetAtCell.Team == caster.Team
+                || !targetAtCell.CanReceiveDamage(DamageSource.Ability) || !hit.Add(targetAtCell))
+                continue;
+
+            total += targetAtCell.TakeDamage(caster.ModifyOutgoingDamage(Damage, targetAtCell), DamageSource.Ability);
         }
         return total;
     }

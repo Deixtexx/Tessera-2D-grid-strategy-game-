@@ -9,10 +9,10 @@ public partial class StatusEffect : AbilityEffect
     [Export] public int Duration { get; set; } = 2;
     [Export] public int Power { get; set; } = 3;
 
-    public override int Apply(Unit target, Unit caster, UnitManager unitManager, Vector2I targetCell)
+    public override int Apply(ICombatTarget target, Unit caster, Grid grid, Vector2I targetCell)
     {
-        if (target != null)
-            target.ApplyStatus(new StatusInstance(Status, Duration, Power));
+        if (target is Unit unit)
+            unit.ApplyStatus(new StatusInstance(Status, Duration, Power));
         return 0;
     }
 }

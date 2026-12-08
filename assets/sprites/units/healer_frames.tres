@@ -1,8 +1,7 @@
 [gd_resource type="SpriteFrames" format=3 uid="uid://dt7btv785njwt"]
 
 [ext_resource type="Texture2D" uid="uid://bsujsf7g606wd" path="res://assets/sprites/units/healer_anim_sheet_64x64.png" id="1_d50a8"]
-
-[ext_resource type="Texture2D" path="res://assets/sprites/units/healer_hurt_sheet_64x64.png" id="hurt_sheet"]
+[ext_resource type="Texture2D" uid="uid://0xgpolf67kop" path="res://assets/sprites/units/healer_hurt_sheet_64x64.png" id="hurt_sheet"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_idb5c"]
 atlas = ExtResource("1_d50a8")
@@ -28,14 +27,6 @@ region = Rect2(0, 0, 64, 64)
 atlas = ExtResource("1_d50a8")
 region = Rect2(64, 0, 64, 64)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_2kk2p"]
-atlas = ExtResource("1_d50a8")
-region = Rect2(128, 0, 64, 64)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_3dwb4"]
-atlas = ExtResource("1_d50a8")
-region = Rect2(192, 0, 64, 64)
-
 [sub_resource type="AtlasTexture" id="AtlasTexture_hurt_0"]
 atlas = ExtResource("hurt_sheet")
 region = Rect2(0, 0, 64, 64)
@@ -50,6 +41,14 @@ region = Rect2(128, 0, 64, 64)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_hurt_3"]
 atlas = ExtResource("hurt_sheet")
+region = Rect2(192, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2kk2p"]
+atlas = ExtResource("1_d50a8")
+region = Rect2(128, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_3dwb4"]
+atlas = ExtResource("1_d50a8")
 region = Rect2(192, 0, 64, 64)
 
 [resource]
@@ -76,17 +75,17 @@ animations = [{
 "texture": SubResource("AtlasTexture_q0d4w")
 }, {
 "duration": 1.0,
+"texture": SubResource("AtlasTexture_q0d4w")
+}, {
+"duration": 1.0,
 "texture": SubResource("AtlasTexture_vve20")
 }, {
 "duration": 1.0,
-"texture": SubResource("AtlasTexture_2kk2p")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_3dwb4")
+"texture": SubResource("AtlasTexture_q0d4w")
 }],
-"loop": 1,
-"name": &"idle",
-"speed": 5.0
+"loop": 0,
+"name": &"deploy",
+"speed": 13.0
 }, {
 "frames": [{
 "duration": 1.0,
@@ -101,7 +100,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_hurt_3")
 }],
-"loop": false,
+"loop": 0,
 "name": &"hurt",
 "speed": 15.0
 }, {
@@ -110,15 +109,15 @@ animations = [{
 "texture": SubResource("AtlasTexture_q0d4w")
 }, {
 "duration": 1.0,
-"texture": SubResource("AtlasTexture_q0d4w")
-}, {
-"duration": 1.0,
 "texture": SubResource("AtlasTexture_vve20")
 }, {
 "duration": 1.0,
-"texture": SubResource("AtlasTexture_q0d4w")
+"texture": SubResource("AtlasTexture_2kk2p")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_3dwb4")
 }],
-"loop": false,
-"name": &"deploy",
-"speed": 13.0
+"loop": 1,
+"name": &"idle",
+"speed": 5.0
 }]

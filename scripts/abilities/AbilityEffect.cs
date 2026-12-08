@@ -11,5 +11,5 @@ public partial class AbilityEffect : Resource
         yield return Vector2I.Zero;
     }
 
-    public virtual int Apply(Unit target, Unit caster, UnitManager unitManager, Vector2I targetCell) => 0;
+    public virtual int Apply(ICombatTarget target, Unit caster, Grid grid, Vector2I targetCell) => 0;
 }

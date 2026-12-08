@@ -1,7 +1,7 @@
 [gd_scene format=4 uid="uid://bsoiifsg60qna"]
 
-[ext_resource type="Texture2D" path="res://assets/sprites/dojo_lantern_courtyard.png" id="1_mg55r"]
-[ext_resource type="Texture2D" path="res://assets/sprites/dojo_stone_atlas_64x64.png" id="2_mg55r"]
+[ext_resource type="Texture2D" uid="uid://bp2p63u4qvhii" path="res://assets/sprites/dojo_lantern_courtyard.png" id="1_mg55r"]
+[ext_resource type="Texture2D" uid="uid://dplcijok3rfkt" path="res://assets/sprites/dojo_stone_atlas_64x64.png" id="2_mg55r"]
 [ext_resource type="Script" uid="uid://cfvpuffnycbox" path="res://scripts/core/Grid.cs" id="2_w20ko"]
 [ext_resource type="Script" uid="uid://1c5sy3q2orcy" path="res://scripts/units/UnitManager.cs" id="3_3wv3p"]
 [ext_resource type="PackedScene" uid="uid://bhobob43wg205" path="res://scenes/units/Unit.tscn" id="4_timdk"]
@@ -12,9 +12,21 @@
 [ext_resource type="Texture2D" uid="uid://cpn7vwfjxe4jn" path="res://assets/sprites/ability_preview_highlight.png" id="7_l1je0"]
 [ext_resource type="Texture2D" uid="uid://b0ludvciyaoba" path="res://assets/sprites/ability_zone_highlight.png" id="8_ae2j3"]
 [ext_resource type="Script" uid="uid://s74o24i8lptd" path="res://scripts/ui/MessageUI.cs" id="8_yynx6"]
-[ext_resource type="Script" path="res://scripts/ui/BattleResultUI.cs" id="9_result"]
+[ext_resource type="Script" uid="uid://81ioepqhw656" path="res://scripts/ui/BattleResultUI.cs" id="9_result"]
 [ext_resource type="PackedScene" path="res://scenes/levels/DeploymentPanel.tscn" id="10_deployment"]
 [ext_resource type="PackedScene" path="res://scenes/levels/UnitDetailsPanel.tscn" id="11_unit_details"]
+[ext_resource type="Resource" uid="uid://3y1h8xu6igjq" path="res://assets/data/buildings/core_sphere.tres" id="12_core"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_board"]
+bg_color = Color(0.1137, 0.102, 0.1176, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.4392, 0.3333, 0.2549, 1)
+shadow_color = Color(0.0275, 0.0196, 0.0314, 0.7)
+shadow_size = 8
+shadow_offset = Vector2(0, 4)
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_21oen"]
 texture = ExtResource("2_mg55r")
@@ -69,17 +81,6 @@ texture_region_size = Vector2i(64, 64)
 tile_size = Vector2i(64, 64)
 sources/2 = SubResource("TileSetAtlasSource_mg55r")
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_board"]
-bg_color = Color(0.1137, 0.102, 0.1176, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.4392, 0.3333, 0.2549, 1)
-shadow_color = Color(0.0275, 0.0196, 0.0314, 0.7)
-shadow_size = 8
-shadow_offset = Vector2(0, 4)
-
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_turn"]
 bg_color = Color(0.0667, 0.051, 0.0784, 0.93)
 border_width_left = 1
@@ -89,8 +90,8 @@ border_width_bottom = 1
 border_color = Color(0.5961, 0.3922, 0.251, 1)
 corner_radius_top_left = 6
 corner_radius_top_right = 6
-corner_radius_bottom_left = 6
 corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [node name="Node2D" type="Node2D" unique_id=1613910169]
 texture_filter = 1
@@ -99,10 +100,10 @@ texture_filter = 1
 texture_filter = 2
 position = Vector2(-212.5, -132.5)
 scale = Vector2(1.40625, 1.40625)
-centered = false
 texture = ExtResource("1_mg55r")
+centered = false
 
-[node name="BoardBorder" type="Panel" parent="."]
+[node name="BoardBorder" type="Panel" parent="." unique_id=1164772156]
 offset_left = 408.0
 offset_top = 200.0
 offset_right = 1192.0
@@ -122,6 +123,7 @@ TurnManager = NodePath("../TurnManager")
 MessageUI = NodePath("../CanvasLayer/MessageLabel")
 BattleResult = NodePath("../CanvasLayer/BattleResult")
 UnitDetails = NodePath("../CanvasLayer/UnitDetailsPanel")
+MainBuilding = ExtResource("12_core")
 HighlightLayer = NodePath("HighlightLayer")
 AttackHighlightLayer = NodePath("AttackHighlightLayer")
 PreviewHighlightLayer = NodePath("PreviewHighlightLayer")
@@ -154,7 +156,7 @@ script = ExtResource("6_buy1m")
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1334640056]
 
-[node name="TurnPanel" type="Panel" parent="CanvasLayer"]
+[node name="TurnPanel" type="Panel" parent="CanvasLayer" unique_id=29153404]
 offset_left = 28.0
 offset_top = 24.0
 offset_right = 322.0
@@ -167,22 +169,21 @@ offset_left = 44.0
 offset_top = 24.0
 offset_right = 306.0
 offset_bottom = 78.0
-mouse_filter = 2
 theme_override_colors/font_color = Color(1, 0.9294, 0.8, 1)
 theme_override_font_sizes/font_size = 22
-vertical_alignment = 1
 text = "Ход: Синие | AP: 10/10"
+vertical_alignment = 1
 script = ExtResource("7_4unv2")
 TurnManager = NodePath("../../TurnManager")
 
 [node name="MessageLabel" type="Label" parent="CanvasLayer" unique_id=1697965815]
 modulate = Color(1, 1, 1, 0)
+anchors_preset = 10
 anchor_right = 1.0
 offset_left = 354.0
 offset_top = 24.0
 offset_right = -28.0
 offset_bottom = 78.0
-mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0.0667, 0.051, 0.0784, 1)
 theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 22
@@ -190,12 +191,12 @@ horizontal_alignment = 2
 vertical_alignment = 1
 script = ExtResource("8_yynx6")
 
-[node name="DeploymentPanel" parent="CanvasLayer" node_paths=PackedStringArray("Grid") instance=ExtResource("10_deployment")]
+[node name="DeploymentPanel" parent="CanvasLayer" unique_id=1847470149 node_paths=PackedStringArray("Grid") instance=ExtResource("10_deployment")]
 Grid = NodePath("../../Grid")
 
-[node name="UnitDetailsPanel" parent="CanvasLayer" instance=ExtResource("11_unit_details")]
+[node name="UnitDetailsPanel" parent="CanvasLayer" unique_id=1761631883 instance=ExtResource("11_unit_details")]
 
-[node name="BattleResult" type="PanelContainer" parent="CanvasLayer"]
+[node name="BattleResult" type="PanelContainer" parent="CanvasLayer" unique_id=1514984605]
 visible = false
 anchors_preset = 8
 anchor_left = 0.5
@@ -211,24 +212,24 @@ grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_turn")
 script = ExtResource("9_result")
 
-[node name="Margin" type="MarginContainer" parent="CanvasLayer/BattleResult"]
+[node name="Margin" type="MarginContainer" parent="CanvasLayer/BattleResult" unique_id=539951680]
 layout_mode = 2
 theme_override_constants/margin_left = 24
 theme_override_constants/margin_top = 24
 theme_override_constants/margin_right = 24
 theme_override_constants/margin_bottom = 24
 
-[node name="Content" type="VBoxContainer" parent="CanvasLayer/BattleResult/Margin"]
+[node name="Content" type="VBoxContainer" parent="CanvasLayer/BattleResult/Margin" unique_id=1348670842]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Result" type="Label" parent="CanvasLayer/BattleResult/Margin/Content"]
+[node name="Result" type="Label" parent="CanvasLayer/BattleResult/Margin/Content" unique_id=1477793397]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.9294, 0.8, 1)
 theme_override_font_sizes/font_size = 24
 horizontal_alignment = 1
 
-[node name="Restart" type="Button" parent="CanvasLayer/BattleResult/Margin/Content"]
+[node name="Restart" type="Button" parent="CanvasLayer/BattleResult/Margin/Content" unique_id=1270502076]
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 theme_override_font_sizes/font_size = 20

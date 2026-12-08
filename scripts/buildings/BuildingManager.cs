@@ -1,4 +1,5 @@
 using Godot;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -6,6 +7,9 @@ public class BuildingManager
 {
     private readonly Grid _grid;
     private readonly Dictionary<Vector2I, Building> _buildingsByCell = new();
+    private readonly Dictionary<UnitData.Faction, Building> _mainBuildings = new();
+
+    public event Action MainBuildingDestroyed;
 
     public BuildingManager(Grid grid)
     {
@@ -13,8 +17,19 @@ public class BuildingManager
     }
 
     public Building GetBuildingAt(Vector2I cell) => _buildingsByCell.GetValueOrDefault(cell);
+    public Building GetMainBuilding(UnitData.Faction team) => _mainBuildings.GetValueOrDefault(team);
 
-    internal bool TryPlace(BuildingData data, UnitData.Faction team, Vector2I origin)
+    internal bool PlaceMainBuildings(BuildingData data)
+    {
+        var size = data.GetFootprintSize();
+        if (_grid.MapWidth < size.X * 2 || _grid.MapHeight < size.Y) return false;
+
+        int y = (_grid.MapHeight - size.Y) / 2;
+        return TryPlace(data, UnitData.Faction.Player, new Vector2I(0, y), true)
+            && TryPlace(data, UnitData.Faction.Enemy, new Vector2I(_grid.MapWidth - size.X, y), true);
+    }
+
+    internal bool TryPlace(BuildingData data, UnitData.Faction team, Vector2I origin, bool isMainBuilding = false)
     {
         var footprint = new Rect2I(origin, data.GetFootprintSize());
         if (!_grid.BoardBounds.Encloses(footprint)) return false;
@@ -27,6 +42,7 @@ public class BuildingManager
             Name = "Building",
             Data = data,
             Team = team,
+            IsMainBuilding = isMainBuilding,
             Footprint = footprint,
             FootprintPixels = bounds.Size,
             Position = bounds.GetCenter()
@@ -35,13 +51,28 @@ public class BuildingManager
 
         foreach (var cell in cells)
             _buildingsByCell.Add(cell, building);
+        if (isMainBuilding)
+            _mainBuildings.Add(team, building);
 
-        building.TreeExited += () =>
+        building.Destroyed += destroyed =>
+        {
+            ReleaseCells();
+            if (isMainBuilding)
+            {
+                _mainBuildings.Remove(destroyed.Team);
+                MainBuildingDestroyed?.Invoke();
+            }
+        };
+        building.TreeExited += ReleaseCells;
+        return true;
+
+        void ReleaseCells()
         {
             foreach (var cell in cells)
-                _buildingsByCell.Remove(cell);
-        };
-
-        return true;
+            {
+                if (GetBuildingAt(cell) == building)
+                    _buildingsByCell.Remove(cell);
+            }
+        }
     }
 }

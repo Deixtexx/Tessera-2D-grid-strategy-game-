@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="AbilityData" format=3 uid="uid://biktwg4yl4eq8"]
 
 [ext_resource type="Script" uid="uid://tdtecg2s7u8u" path="res://scripts/abilities/AbilityEffect.cs" id="1_fjs2j"]
+[ext_resource type="Texture2D" uid="uid://bbej1od3arell" path="res://assets/sprites/abilities/fireball_icon.png" id="1_icon"]
 [ext_resource type="Script" uid="uid://dhsco7ypwxx4s" path="res://scripts/abilities/AbilityData.cs" id="2_a8xq1"]
 [ext_resource type="Script" uid="uid://0smjunuakerp" path="res://scripts/abilities/SplashDamageEffect.cs" id="2_c0yhs"]
 [ext_resource type="SpriteFrames" uid="uid://ce1m0i0ofglqv" path="res://assets/sprites/effects/fireball_frames.tres" id="3_vfx"]
@@ -13,7 +14,9 @@ metadata/_custom_type_script = "uid://0smjunuakerp"
 [resource]
 script = ExtResource("2_a8xq1")
 AbilityName = "Fireball"
+Icon = ExtResource("1_icon")
 APCost = 4
+CooldownTurns = 2
 Target = 5
 CastAnimation = "attack"
 ImpactFrame = 2

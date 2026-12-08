@@ -1,9 +1,13 @@
 using Godot;
+using System.Collections.Generic;
 using System.Linq;
 
 public partial class UnitDetailsUI : PanelContainer
 {
-    private Unit _unit;
+    [Export] public PackedScene AbilitySlotScene { get; set; }
+
+    private readonly List<AbilitySlotUI> _abilitySlots = new();
+    private ICombatTarget _target;
     private Label _unitName;
     private Label _faction;
     private Label _access;
@@ -12,8 +16,11 @@ public partial class UnitDetailsUI : PanelContainer
     private ProgressBar _healthBar;
     private Label _attack;
     private Label _movement;
-    private Label _abilities;
+    private VBoxContainer _abilityBar;
+    private HBoxContainer _abilityRow;
     private Label _passives;
+    private Label _buildingInfo;
+    private Control[] _unitStats;
 
     public override void _Ready()
     {
@@ -26,54 +33,121 @@ public partial class UnitDetailsUI : PanelContainer
         _healthBar = content.GetNode<ProgressBar>("HealthBar");
         _attack = content.GetNode<Label>("Attack/Value");
         _movement = content.GetNode<Label>("Movement/Value");
-        _abilities = content.GetNode<Label>("Abilities");
+        _abilityBar = content.GetNode<VBoxContainer>("AbilityBar");
+        _abilityRow = _abilityBar.GetNode<HBoxContainer>("Scroll/Slots");
         _passives = content.GetNode<Label>("Passives");
+        _buildingInfo = content.GetNode<Label>("BuildingInfo");
+        _unitStats = new[]
+        {
+            content.GetNode<Control>("Attack"),
+            content.GetNode<Control>("Movement")
+        };
         Hide();
     }
 
-    public override void _ExitTree()
-    {
-        if (IsInstanceValid(_unit))
-            _unit.HealthChanged -= RefreshHealth;
-    }
+    public override void _ExitTree() => StopInspecting();
 
-    public void Inspect(Unit unit, bool canControl)
+    public void Inspect(ICombatTarget target, bool canControl)
     {
-        if (IsInstanceValid(_unit))
-            _unit.HealthChanged -= RefreshHealth;
-
-        _unit = unit;
-        if (unit == null)
+        StopInspecting();
+        _target = target;
+        RebuildAbilitySlots(target as Unit);
+        if (target == null)
         {
             Hide();
             return;
         }
 
+        _faction.Text = FactionStyle.GetName(target.Team);
+        _faction.AddThemeColorOverride("font_color", FactionStyle.GetColor(target.Team));
+
+        bool isUnit = target is Unit;
+        foreach (var stat in _unitStats)
+            stat.Visible = isUnit;
+        _buildingInfo.Visible = !isUnit;
+        _passives.Hide();
+
+        if (target is Unit unit) ShowUnit(unit, canControl);
+        else if (target is Building building) ShowBuilding(building);
+
+        target.HealthChanged += RefreshHealth;
+        RefreshHealth();
+        Show();
+    }
+
+    private void ShowUnit(Unit unit, bool canControl)
+    {
         var data = unit.Data;
         _unitName.Text = data.RecruitDisplayName;
-        _faction.Text = FactionStyle.GetName(unit.Team);
-        _faction.AddThemeColorOverride("font_color", FactionStyle.GetColor(unit.Team));
         _portrait.Texture = GetPortrait(data.Visuals);
 
         _access.Visible = !canControl;
         _access.Text = unit.IsStunned() ? "Оглушён" : "Осмотр противника";
         _attack.Text = $"{data.AttackDamage} урона / {data.AttackAPCost} AP";
         _movement.Text = $"{data.MoveAPCostPerCell} AP за клетку";
-        _abilities.Text = data.Abilities.Count == 0 ? "—" : string.Join("\n", data.Abilities
-            .Select(ability => $"{ability.AbilityName}  ·  {ability.APCost} AP"));
+        unit.AbilityCooldownsChanged += RefreshAbilities;
+        RefreshAbilities();
         _passives.Visible = data.Passives.Count > 0;
         _passives.Text = string.Join("\n", data.Passives.Select(passive => $"Пассивно · {passive.PassiveName}"));
+    }
 
-        _unit.HealthChanged += RefreshHealth;
-        RefreshHealth();
-        Show();
+    private void StopInspecting()
+    {
+        if (!IsInstanceValid(_target as GodotObject)) return;
+
+        _target.HealthChanged -= RefreshHealth;
+        if (_target is Unit unit)
+            unit.AbilityCooldownsChanged -= RefreshAbilities;
+    }
+
+    private void RebuildAbilitySlots(Unit unit)
+    {
+        foreach (var slot in _abilitySlots)
+        {
+            _abilityRow.RemoveChild(slot);
+            slot.QueueFree();
+        }
+        _abilitySlots.Clear();
+
+        _abilityBar.Visible = unit != null && unit.Data.Abilities.Count > 0;
+        if (!_abilityBar.Visible) return;
+
+        foreach (var ability in unit.Data.Abilities)
+        {
+            var slot = AbilitySlotScene.Instantiate<AbilitySlotUI>();
+            _abilityRow.AddChild(slot);
+            slot.SetAbility(ability);
+            _abilitySlots.Add(slot);
+        }
+    }
+
+    private void RefreshAbilities()
+    {
+        if (_target is not Unit unit) return;
+
+        foreach (var slot in _abilitySlots)
+            slot.SetCooldown(unit.GetRemainingCooldown(slot.Ability));
+    }
+
+    private void ShowBuilding(Building building)
+    {
+        var size = building.Footprint.Size;
+        string role = building.IsMainBuilding ? "Главное здание" : "Строение";
+        _unitName.Text = building.Data.BuildingName;
+        _portrait.Texture = building.Portrait;
+        _access.Visible = true;
+        _access.Text = $"{role}  ·  {size.X}×{size.Y} кл.";
+        _buildingInfo.Text = building.Data.Description;
+        _buildingInfo.Visible = !string.IsNullOrEmpty(_buildingInfo.Text);
     }
 
     private void RefreshHealth()
     {
-        int health = Mathf.Max(_unit.CurrentHealth, 0);
-        _health.Text = $"{health} / {_unit.Data.MaxHealth}";
-        _healthBar.MaxValue = _unit.Data.MaxHealth;
+        if (_target == null) return;
+
+        int health = Mathf.Max(_target.CurrentHealth, 0);
+        _health.Text = $"{health} / {_target.MaxHealth}";
+        _healthBar.MaxValue = _target.MaxHealth;
         _healthBar.Value = health;
     }
 

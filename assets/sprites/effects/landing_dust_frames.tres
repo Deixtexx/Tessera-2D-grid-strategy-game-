@@ -1,6 +1,6 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://bepp4tnj7t75k"]
 
-[ext_resource type="Texture2D" path="res://assets/sprites/effects/landing_dust_sheet.png" id="1_dust"]
+[ext_resource type="Texture2D" uid="uid://dq5sntipponh1" path="res://assets/sprites/effects/landing_dust_sheet.png" id="1_dust"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_0"]
 atlas = ExtResource("1_dust")
@@ -33,7 +33,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_3")
 }],
-"loop": false,
+"loop": 0,
 "name": &"impact",
 "speed": 15.0
 }]

@@ -6,7 +6,10 @@ public enum AbilityTargetType { Enemy, Ally, Self, AnyUnit, EmptyCell, AnyCell }
 public partial class AbilityData : Resource
 {
     [Export] public string AbilityName { get; set; } = "Ability";
+    [Export] public Texture2D Icon { get; set; }
     [Export] public int APCost { get; set; } = 2;
+    [Export(PropertyHint.Range, "0,10,1,or_greater")]
+    public int CooldownTurns { get; set; }
     [Export] public AbilityTargetType Target { get; set; } = AbilityTargetType.Enemy;
 
     [Export] public string CastAnimation { get; set; } = "";

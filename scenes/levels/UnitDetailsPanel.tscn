@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/UnitDetailsUI.cs" id="1_details"]
+[ext_resource type="PackedScene" path="res://scenes/ui/AbilitySlot.tscn" id="2_slot"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 bg_color = Color(0.0667, 0.051, 0.0784, 0.96)
@@ -58,6 +59,7 @@ mouse_filter = 2
 theme = SubResource("Theme_details")
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 script = ExtResource("1_details")
+AbilitySlotScene = ExtResource("2_slot")
 
 [node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 2
@@ -162,23 +164,40 @@ text = "Движение"
 layout_mode = 2
 horizontal_alignment = 2
 
-[node name="AbilityDivider" type="HSeparator" parent="Margin/Content"]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="AbilityCaption" type="Label" parent="Margin/Content"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.83, 0.73, 0.66, 1)
-theme_override_font_sizes/font_size = 14
-text = "Способности"
-
-[node name="Abilities" type="Label" parent="Margin/Content"]
-layout_mode = 2
-autowrap_mode = 3
-
 [node name="Passives" type="Label" parent="Margin/Content"]
 visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.83, 0.73, 0.66, 1)
 theme_override_font_sizes/font_size = 14
 autowrap_mode = 3
+
+[node name="BuildingInfo" type="Label" parent="Margin/Content"]
+visible = false
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="AbilityBar" type="VBoxContainer" parent="Margin/Content"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 7
+
+[node name="Divider" type="HSeparator" parent="Margin/Content/AbilityBar"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Caption" type="Label" parent="Margin/Content/AbilityBar"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.83, 0.73, 0.66, 1)
+theme_override_font_sizes/font_size = 14
+text = "Способности"
+
+[node name="Scroll" type="ScrollContainer" parent="Margin/Content/AbilityBar"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+vertical_scroll_mode = 0
+
+[node name="Slots" type="HBoxContainer" parent="Margin/Content/AbilityBar/Scroll"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8

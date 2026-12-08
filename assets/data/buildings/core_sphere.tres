@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3 uid="uid://3y1h8xu6igjq"]
+
+[ext_resource type="Script" uid="uid://hxb63nkjywt1" path="res://scripts/buildings/BuildingData.cs" id="1_data"]
+[ext_resource type="PackedScene" path="res://scenes/buildings/SphereVisual.tscn" id="2_visual"]
+[ext_resource type="SpriteFrames" uid="uid://ipg16lgapco7" path="res://assets/sprites/effects/core_sphere_hit_frames.tres" id="3_hit"]
+
+[resource]
+script = ExtResource("1_data")
+BuildingName = "Стеклянная сфера"
+GoldCost = 0
+MaxHealth = 180
+Description = "Разрушение вражеской сферы приносит победу. Урон наносят только обычные атаки. Сфера невосприимчива к эффектам."
+HitFrames = ExtResource("3_hit")
+HitOffset = Vector2(0, -16)
+HitScale = 0.8
+FootprintSize = Vector2i(2, 2)
+VisualScene = ExtResource("2_visual")

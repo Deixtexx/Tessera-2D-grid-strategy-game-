@@ -1,9 +1,10 @@
 using Godot;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
-public partial class Unit : Node2D
+public partial class Unit : Node2D, ICombatTarget
 {
     [Export] public UnitData Data { get; set; }
 
@@ -12,14 +13,17 @@ public partial class Unit : Node2D
 
     public Vector2I GridPosition { get; set; }
     public int CurrentHealth { get; private set; }
+    public int MaxHealth => Data.MaxHealth;
     private bool IsDefeated => CurrentHealth <= 0;
 
     public event Action<Unit, Vector2I, Vector2I> UnitMoved;
     public event Action<Unit> UnitDied;
     public event Action HealthChanged;
+    public event Action AbilityCooldownsChanged;
     public event Action<int, int> GuardMitigatedDamage;
 
     private readonly List<StatusInstance> _statuses = new();
+    private readonly Dictionary<AbilityData, int> _abilityCooldowns = new();
 
     private Sprite2D _selectionFrame;
     private Line2D _teamFrame;
@@ -83,9 +87,11 @@ public partial class Unit : Node2D
         _selectionFrame.Visible = selected;
     }
 
-    public int TakeDamage(int damage)
+    public bool CanReceiveDamage(DamageSource source) => !IsDefeated;
+
+    public int TakeDamage(int damage, DamageSource source = DamageSource.BasicAttack)
     {
-        if (IsDefeated) return 0;
+        if (!CanReceiveDamage(source)) return 0;
 
         int finalDamage = damage;
         foreach (var passive in Data.Passives)
@@ -185,7 +191,7 @@ public partial class Unit : Node2D
         {
             if (status.Type == StatusEffect.StatusType.Guard) continue;
             if (status.Type is StatusEffect.StatusType.Poison or StatusEffect.StatusType.Burn)
-                TakeDamage(status.Power);
+                TakeDamage(status.Power, DamageSource.Status);
 
             if (--status.RemainingTurns <= 0)
                 _statuses.Remove(status);
@@ -195,17 +201,42 @@ public partial class Unit : Node2D
 
     public bool IsStunned() => _statuses.Exists(s => s.Type == StatusEffect.StatusType.Stun);
 
-    public int ModifyOutgoingDamage(int damage, Unit target)
+    public int ModifyOutgoingDamage(int damage, ICombatTarget target)
     {
         foreach (var passive in Data.Passives)
             damage = passive.ModifyOutgoingDamage(damage, this, target);
         return damage;
     }
 
-    public void NotifyDamageDealt(Unit target, int damage)
+    public void NotifyDamageDealt(ICombatTarget target, int damage)
     {
         foreach (var passive in Data.Passives)
             passive.OnDealDamage(this, target, damage);
+    }
+
+    public int GetRemainingCooldown(AbilityData ability) => _abilityCooldowns.GetValueOrDefault(ability);
+
+    internal void StartAbilityCooldown(AbilityData ability)
+    {
+        if (ability.CooldownTurns <= 0) return;
+
+        _abilityCooldowns[ability] = ability.CooldownTurns;
+        AbilityCooldownsChanged?.Invoke();
+    }
+
+    internal void TickAbilityCooldowns()
+    {
+        if (_abilityCooldowns.Count == 0) return;
+
+        foreach (var (ability, remaining) in _abilityCooldowns.ToArray())
+        {
+            if (remaining == 1)
+                _abilityCooldowns.Remove(ability);
+            else
+                _abilityCooldowns[ability] = remaining - 1;
+        }
+
+        AbilityCooldownsChanged?.Invoke();
     }
 
     public void OnTurnStart()

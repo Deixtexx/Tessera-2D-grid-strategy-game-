@@ -1,4 +1,4 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://kqn1q3jls8ak"]
 
 [ext_resource type="Texture2D" uid="uid://4fjlhax2swun" path="res://assets/sprites/effects/knight_guard_vfx_sheet_64x64.png" id="1_guard"]
 
@@ -61,7 +61,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_guard_7")
 }],
-"loop": false,
+"loop": 0,
 "name": &"impact",
 "speed": 13.0
 }]
