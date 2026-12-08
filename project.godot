@@ -17,13 +17,12 @@ config/icon="res://icon.svg"
 
 [display]
 
-window/size/viewport_width=1280
-window/size/viewport_height=720
+window/size/viewport_width=1600
+window/size/viewport_height=1000
 window/size/mode=2
-window/size/window_width_override=1440
-window/size/window_height_override=810
+window/size/window_width_override=1600
+window/size/window_height_override=1000
 window/stretch/mode="canvas_items"
-window/stretch/aspect="keep"
 
 [dotnet]
 

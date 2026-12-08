@@ -7,12 +7,6 @@ public partial class DamageEffect : AbilityEffect
 
     public override int Apply(Unit target, Unit caster, UnitManager unitManager, Vector2I targetCell)
     {
-        if (target == null) return 0;
-
-        int damage = Damage;
-        foreach (var passive in caster.Data.Passives)
-            damage = passive.ModifyOutgoingDamage(damage, caster, target);
-
-        return target.TakeDamage(damage);
+        return target == null ? 0 : target.TakeDamage(caster.ModifyOutgoingDamage(Damage, target));
     }
 }

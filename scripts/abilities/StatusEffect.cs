@@ -3,7 +3,7 @@ using Godot;
 [GlobalClass]
 public partial class StatusEffect : AbilityEffect
 {
-    public enum StatusType { Poison, Burn, Stun }
+    public enum StatusType { Poison, Burn, Stun, Guard }
 
     [Export] public StatusType Status { get; set; } = StatusType.Poison;
     [Export] public int Duration { get; set; } = 2;
@@ -17,12 +17,11 @@ public partial class StatusEffect : AbilityEffect
     }
 }
 
-// Обычный C#-класс, не Resource
 public class StatusInstance
 {
-    public StatusEffect.StatusType Type;
-    public int RemainingTurns;
-    public int Power;
+    public StatusEffect.StatusType Type { get; }
+    public int RemainingTurns { get; set; }
+    public int Power { get; set; }
 
     public StatusInstance(StatusEffect.StatusType type, int duration, int power)
     {

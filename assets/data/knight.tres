@@ -4,14 +4,17 @@
 [ext_resource type="Script" uid="uid://dhsco7ypwxx4s" path="res://scripts/abilities/AbilityData.cs" id="1_wwfeq"]
 [ext_resource type="Script" uid="uid://cj2vuqwudqbpn" path="res://scripts/passives/PassiveAbility.cs" id="2_lf1oq"]
 [ext_resource type="SpriteFrames" uid="uid://ctj8strwkotf7" path="res://assets/sprites/units/knight_frames.tres" id="3_457k3"]
+[ext_resource type="Resource" path="res://assets/data/abilities/raise_shield.tres" id="4_shield"]
 
 [resource]
 script = ExtResource("1_ub2no")
 UnitName = "Knight"
+RecruitName = "Рыцарь"
+GoldCost = 50
 MoveAPCostPerCell = 2
-UnitColor = Color(0.13308874, 0.4922946, 0.33506536, 1)
 Visuals = ExtResource("3_457k3")
 AttackDamage = 50
 AttackImpactFrame = 4
 MaxHealth = 75
+Abilities = Array[ExtResource("1_wwfeq")]([ExtResource("4_shield")])
 metadata/_custom_type_script = "uid://dmbihwhbo6odu"

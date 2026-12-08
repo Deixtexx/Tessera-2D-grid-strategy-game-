@@ -9,8 +9,9 @@
 [resource]
 script = ExtResource("2_ncpxx")
 UnitName = "Mage"
+RecruitName = "Маг"
+GoldCost = 50
 Movement = 1
-UnitColor = Color(0.15397686, 0.19245583, 0.19390774, 1)
 Visuals = ExtResource("4_r0cd7")
 Team = 1
 AttackDamage = 25

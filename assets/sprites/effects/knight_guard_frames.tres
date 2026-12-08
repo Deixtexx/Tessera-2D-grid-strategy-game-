@@ -1,0 +1,67 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" uid="uid://4fjlhax2swun" path="res://assets/sprites/effects/knight_guard_vfx_sheet_64x64.png" id="1_guard"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_guard_0"]
+atlas = ExtResource("1_guard")
+region = Rect2(0, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_guard_1"]
+atlas = ExtResource("1_guard")
+region = Rect2(64, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_guard_2"]
+atlas = ExtResource("1_guard")
+region = Rect2(128, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_guard_3"]
+atlas = ExtResource("1_guard")
+region = Rect2(192, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_guard_4"]
+atlas = ExtResource("1_guard")
+region = Rect2(0, 64, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_guard_5"]
+atlas = ExtResource("1_guard")
+region = Rect2(64, 64, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_guard_6"]
+atlas = ExtResource("1_guard")
+region = Rect2(128, 64, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_guard_7"]
+atlas = ExtResource("1_guard")
+region = Rect2(192, 64, 64, 64)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_guard_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_guard_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_guard_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_guard_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_guard_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_guard_5")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_guard_6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_guard_7")
+}],
+"loop": false,
+"name": &"impact",
+"speed": 13.0
+}]

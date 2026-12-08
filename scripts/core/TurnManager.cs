@@ -5,45 +5,71 @@ public partial class TurnManager : Node
 {
     [Export] public int APPerTurn { get; set; } = 10;
 
+    [Export(PropertyHint.Range, "0,1000,1,or_greater")]
+    public int StartingGold { get; set; } = 100;
+    [Export(PropertyHint.Range, "0,1000,1,or_greater")]
+    public int GoldPerTurn { get; set; } = 25;
+
+    private readonly int[] _gold = new int[2];
+
     public UnitData.Faction CurrentTeam { get; private set; } = UnitData.Faction.Player;
+    public UnitData.Faction NextTeam => CurrentTeam == UnitData.Faction.Player
+        ? UnitData.Faction.Enemy
+        : UnitData.Faction.Player;
 
-    private int _playerAP;
-    private int _enemyAP;
-
-    public int CurrentAP => CurrentTeam == UnitData.Faction.Player ? _playerAP : _enemyAP;
+    public int CurrentAP { get; private set; }
 
     public event Action TurnChanged;
 
     public override void _Ready()
     {
-        _playerAP = APPerTurn;
-        _enemyAP = APPerTurn;
+        Array.Fill(_gold, StartingGold);
+        StartTurn();
+    }
+
+    public int GetGold(UnitData.Faction team) => _gold[(int)team];
+
+    public bool TryPurchase(int price, Func<bool> deploy)
+    {
+        int teamIndex = (int)CurrentTeam;
+        if (price < 0 || _gold[teamIndex] < price) return false;
+
+        _gold[teamIndex] -= price;
+        bool placed = false;
+        try
+        {
+            placed = deploy();
+        }
+        finally
+        {
+            if (!placed) _gold[teamIndex] += price;
+        }
+
+        if (placed) TurnChanged?.Invoke();
+        return placed;
     }
 
     public bool TrySpendAP(int cost)
     {
         if (CurrentAP < cost) return false;
-        if (CurrentTeam == UnitData.Faction.Player) _playerAP -= cost;
-        else _enemyAP -= cost;
+
+        CurrentAP -= cost;
         GD.Print($"AP ({CurrentTeam}): {CurrentAP}/{APPerTurn}");
-
         TurnChanged?.Invoke();
-
         return true;
     }
 
     public void EndTurn()
     {
-        CurrentTeam = CurrentTeam == UnitData.Faction.Player
-            ? UnitData.Faction.Enemy
-            : UnitData.Faction.Player;
-
-        // Сброс AP для команды, которая начинает ход
-        if (CurrentTeam == UnitData.Faction.Player) _playerAP = APPerTurn;
-        else _enemyAP = APPerTurn;
-
+        CurrentTeam = NextTeam;
+        StartTurn();
         GD.Print($"Ход команды: {CurrentTeam}, AP: {CurrentAP}");
-
         TurnChanged?.Invoke();
+    }
+
+    private void StartTurn()
+    {
+        CurrentAP = APPerTurn;
+        _gold[(int)CurrentTeam] += GoldPerTurn;
     }
 }

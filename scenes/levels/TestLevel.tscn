@@ -12,6 +12,9 @@
 [ext_resource type="Texture2D" uid="uid://cpn7vwfjxe4jn" path="res://assets/sprites/ability_preview_highlight.png" id="7_l1je0"]
 [ext_resource type="Texture2D" uid="uid://b0ludvciyaoba" path="res://assets/sprites/ability_zone_highlight.png" id="8_ae2j3"]
 [ext_resource type="Script" uid="uid://s74o24i8lptd" path="res://scripts/ui/MessageUI.cs" id="8_yynx6"]
+[ext_resource type="Script" path="res://scripts/ui/BattleResultUI.cs" id="9_result"]
+[ext_resource type="PackedScene" path="res://scenes/levels/DeploymentPanel.tscn" id="10_deployment"]
+[ext_resource type="PackedScene" path="res://scenes/levels/UnitDetailsPanel.tscn" id="11_unit_details"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_21oen"]
 texture = ExtResource("2_mg55r")
@@ -94,28 +97,31 @@ texture_filter = 1
 
 [node name="MapSprite" type="Sprite2D" parent="." unique_id=2025255262]
 texture_filter = 2
-position = Vector2(-35, -37)
-scale = Vector2(0.9375, 0.9375)
+position = Vector2(-212.5, -132.5)
+scale = Vector2(1.40625, 1.40625)
 centered = false
 texture = ExtResource("1_mg55r")
 
 [node name="BoardBorder" type="Panel" parent="."]
-offset_left = 376.0
-offset_top = 182.0
-offset_right = 904.0
-offset_bottom = 710.0
+offset_left = 408.0
+offset_top = 200.0
+offset_right = 1192.0
+offset_bottom = 984.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_board")
 
-[node name="Grid" type="TileMapLayer" parent="." unique_id=1351643514 node_paths=PackedStringArray("UnitManager", "TurnManager", "MessageUI", "TurnUI", "HighlightLayer", "AttackHighlightLayer", "PreviewHighlightLayer", "AbilityRangeLayer")]
-position = Vector2(384, 190)
-tile_map_data = PackedByteArray("AAAAAAIAAAABAAEAAAAAAAMAAAAAAAAAAAAAAAQAAAAAAAEAAAAAAAUAAAABAAAAAAAAAAYAAAABAAEAAAAAAAcAAAAAAAAAAAABAAIAAAABAAAAAAABAAMAAAAAAAEAAAABAAQAAAABAAAAAAABAAUAAAABAAEAAAABAAYAAAAAAAAAAAABAAcAAAAAAAEAAAACAAIAAAAAAAAAAAACAAMAAAABAAAAAAACAAQAAAABAAEAAAACAAUAAAAAAAEAAAACAAYAAAABAAAAAAACAAcAAAABAAEAAAADAAIAAAAAAAEAAAADAAMAAAABAAEAAAADAAQAAAAAAAAAAAADAAUAAAABAAAAAAADAAYAAAABAAEAAAADAAcAAAAAAAEAAAAEAAIAAAABAAAAAAAEAAMAAAAAAAAAAAAEAAQAAAAAAAEAAAAEAAUAAAABAAEAAAAEAAYAAAAAAAAAAAAEAAcAAAABAAAAAAAFAAAAAAABAAAAAAAFAAEAAAAAAAAAAAAFAAIAAAAAAAEAAAAFAAMAAAABAAEAAAAFAAQAAAAAAAAAAAAFAAUAAAAAAAEAAAAFAAYAAAABAAAAAAAFAAcAAAABAAEAAAAGAAAAAAAAAAAAAAAGAAEAAAAAAAEAAAAGAAIAAAABAAEAAAAGAAMAAAABAAAAAAAGAAQAAAABAAEAAAAGAAUAAAAAAAAAAAAGAAYAAAAAAAEAAAAGAAcAAAAAAAAAAAAHAAAAAAABAAEAAAAHAAEAAAABAAAAAAAHAAIAAAAAAAAAAAAHAAMAAAAAAAEAAAAHAAQAAAABAAAAAAAHAAUAAAABAAEAAAAHAAYAAAAAAAAAAAAHAAcAAAAAAAEAAAAAAAEAAAABAAAAAAABAAAAAAAAAAAAAAABAAEAAAABAAEAAAACAAAAAAABAAEAAAACAAEAAAAAAAEAAAADAAAAAAABAAAAAAADAAEAAAAAAAAAAAAEAAAAAAAAAAEAAAAEAAEAAAABAAEAAAAAAAAAAAAAAAEAAAA=")
+[node name="Grid" type="TileMapLayer" parent="." unique_id=1351643514 node_paths=PackedStringArray("UnitManager", "TurnManager", "MessageUI", "BattleResult", "UnitDetails", "HighlightLayer", "AttackHighlightLayer", "PreviewHighlightLayer", "AbilityRangeLayer")]
+position = Vector2(416, 208)
+tile_map_data = PackedByteArray("AAAAAAAAAAAAAAEAAAABAAAAAAAAAAAAAAACAAAAAAABAAEAAAADAAAAAAABAAAAAAAEAAAAAAAAAAEAAAAFAAAAAAABAAAAAAAGAAAAAAAAAAAAAAAHAAAAAAABAAEAAAAIAAAAAAAAAAEAAAAJAAAAAAAAAAAAAAAKAAAAAAABAAEAAAALAAAAAAABAAAAAAAAAAEAAAABAAAAAAABAAEAAAABAAEAAAACAAEAAAAAAAEAAAADAAEAAAAAAAAAAAAEAAEAAAABAAEAAAAFAAEAAAAAAAAAAAAGAAEAAAAAAAEAAAAHAAEAAAABAAAAAAAIAAEAAAABAAAAAAAJAAEAAAABAAEAAAAKAAEAAAAAAAEAAAALAAEAAAAAAAAAAAAAAAIAAAABAAEAAAABAAIAAAABAAAAAAACAAIAAAAAAAAAAAADAAIAAAAAAAEAAAAEAAIAAAABAAAAAAAFAAIAAAAAAAEAAAAGAAIAAAABAAEAAAAHAAIAAAAAAAAAAAAIAAIAAAABAAEAAAAJAAIAAAABAAAAAAAKAAIAAAAAAAAAAAALAAIAAAAAAAEAAAAAAAMAAAAAAAAAAAABAAMAAAAAAAEAAAACAAMAAAABAAAAAAADAAMAAAABAAEAAAAEAAMAAAAAAAAAAAAFAAMAAAABAAEAAAAGAAMAAAABAAAAAAAHAAMAAAAAAAEAAAAIAAMAAAAAAAAAAAAJAAMAAAAAAAEAAAAKAAMAAAABAAAAAAALAAMAAAABAAEAAAAAAAQAAAAAAAEAAAABAAQAAAABAAAAAAACAAQAAAABAAEAAAADAAQAAAAAAAAAAAAEAAQAAAAAAAEAAAAFAAQAAAAAAAAAAAAGAAQAAAABAAEAAAAHAAQAAAABAAAAAAAIAAQAAAAAAAEAAAAJAAQAAAABAAAAAAAKAAQAAAABAAEAAAALAAQAAAAAAAAAAAAAAAUAAAABAAAAAAABAAUAAAABAAEAAAACAAUAAAAAAAEAAAADAAUAAAABAAAAAAAEAAUAAAABAAEAAAAFAAUAAAAAAAEAAAAGAAUAAAAAAAAAAAAHAAUAAAABAAEAAAAIAAUAAAABAAAAAAAJAAUAAAABAAEAAAAKAAUAAAAAAAEAAAALAAUAAAABAAAAAAAAAAYAAAABAAEAAAABAAYAAAAAAAAAAAACAAYAAAABAAAAAAADAAYAAAABAAEAAAAEAAYAAAAAAAAAAAAFAAYAAAABAAAAAAAGAAYAAAAAAAEAAAAHAAYAAAAAAAAAAAAIAAYAAAABAAEAAAAJAAYAAAAAAAAAAAAKAAYAAAABAAAAAAALAAYAAAABAAEAAAAAAAcAAAAAAAAAAAABAAcAAAAAAAEAAAACAAcAAAABAAEAAAADAAcAAAAAAAEAAAAEAAcAAAABAAAAAAAFAAcAAAABAAEAAAAGAAcAAAAAAAAAAAAHAAcAAAAAAAEAAAAIAAcAAAAAAAAAAAAJAAcAAAAAAAEAAAAKAAcAAAABAAEAAAALAAcAAAAAAAEAAAAAAAgAAAAAAAEAAAABAAgAAAAAAAAAAAACAAgAAAABAAEAAAADAAgAAAABAAAAAAAEAAgAAAAAAAEAAAAFAAgAAAABAAAAAAAGAAgAAAAAAAAAAAAHAAgAAAABAAEAAAAIAAgAAAAAAAEAAAAJAAgAAAAAAAAAAAAKAAgAAAABAAEAAAALAAgAAAABAAAAAAAAAAkAAAABAAAAAAABAAkAAAABAAEAAAACAAkAAAAAAAEAAAADAAkAAAAAAAAAAAAEAAkAAAABAAEAAAAFAAkAAAAAAAAAAAAGAAkAAAAAAAEAAAAHAAkAAAABAAAAAAAIAAkAAAABAAAAAAAJAAkAAAABAAEAAAAKAAkAAAAAAAEAAAALAAkAAAAAAAAAAAAAAAoAAAABAAEAAAABAAoAAAABAAAAAAACAAoAAAAAAAAAAAADAAoAAAAAAAEAAAAEAAoAAAABAAAAAAAFAAoAAAAAAAEAAAAGAAoAAAABAAEAAAAHAAoAAAAAAAAAAAAIAAoAAAABAAEAAAAJAAoAAAABAAAAAAAKAAoAAAAAAAAAAAALAAoAAAAAAAEAAAAAAAsAAAAAAAAAAAABAAsAAAAAAAEAAAACAAsAAAABAAAAAAADAAsAAAABAAEAAAAEAAsAAAAAAAAAAAAFAAsAAAABAAEAAAAGAAsAAAABAAAAAAAHAAsAAAAAAAEAAAAIAAsAAAAAAAAAAAAJAAsAAAAAAAEAAAAKAAsAAAABAAAAAAALAAsAAAABAAEAAAA=")
 tile_set = SubResource("TileSet_21oen")
 script = ExtResource("2_w20ko")
+MapWidth = 12
+MapHeight = 12
 UnitManager = NodePath("../UnitManager")
 TurnManager = NodePath("../TurnManager")
 MessageUI = NodePath("../CanvasLayer/MessageLabel")
-TurnUI = NodePath("../CanvasLayer/TurnLabel")
+BattleResult = NodePath("../CanvasLayer/BattleResult")
+UnitDetails = NodePath("../CanvasLayer/UnitDetailsPanel")
 HighlightLayer = NodePath("HighlightLayer")
 AttackHighlightLayer = NodePath("AttackHighlightLayer")
 PreviewHighlightLayer = NodePath("PreviewHighlightLayer")
@@ -165,15 +171,16 @@ mouse_filter = 2
 theme_override_colors/font_color = Color(1, 0.9294, 0.8, 1)
 theme_override_font_sizes/font_size = 22
 vertical_alignment = 1
-text = "Ход: Player | AP: 10/10"
+text = "Ход: Синие | AP: 10/10"
 script = ExtResource("7_4unv2")
 TurnManager = NodePath("../../TurnManager")
 
 [node name="MessageLabel" type="Label" parent="CanvasLayer" unique_id=1697965815]
 modulate = Color(1, 1, 1, 0)
+anchor_right = 1.0
 offset_left = 354.0
 offset_top = 24.0
-offset_right = 1252.0
+offset_right = -28.0
 offset_bottom = 78.0
 mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0.0667, 0.051, 0.0784, 1)
@@ -182,3 +189,47 @@ theme_override_font_sizes/font_size = 22
 horizontal_alignment = 2
 vertical_alignment = 1
 script = ExtResource("8_yynx6")
+
+[node name="DeploymentPanel" parent="CanvasLayer" node_paths=PackedStringArray("Grid") instance=ExtResource("10_deployment")]
+Grid = NodePath("../../Grid")
+
+[node name="UnitDetailsPanel" parent="CanvasLayer" instance=ExtResource("11_unit_details")]
+
+[node name="BattleResult" type="PanelContainer" parent="CanvasLayer"]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -192.0
+offset_top = -76.0
+offset_right = 192.0
+offset_bottom = 76.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_turn")
+script = ExtResource("9_result")
+
+[node name="Margin" type="MarginContainer" parent="CanvasLayer/BattleResult"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="Content" type="VBoxContainer" parent="CanvasLayer/BattleResult/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Result" type="Label" parent="CanvasLayer/BattleResult/Margin/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9294, 0.8, 1)
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+
+[node name="Restart" type="Button" parent="CanvasLayer/BattleResult/Margin/Content"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Сыграть ещё"

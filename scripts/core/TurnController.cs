@@ -2,12 +2,11 @@ using Godot;
 
 public class TurnController
 {
-    private UnitManager _unitManager;
-    private TurnManager _turnManager;
-
-    private bool _endTurnPending = false;
-    private ulong _endTurnPendingTime = 0;
     private const ulong EndTurnConfirmWindowMs = 2000;
+
+    private readonly UnitManager _unitManager;
+    private readonly TurnManager _turnManager;
+    private ulong? _endTurnRequestedAt;
 
     public TurnController(UnitManager unitManager, TurnManager turnManager)
     {
@@ -17,36 +16,28 @@ public class TurnController
 
     public bool TryEndTurn()
     {
-        if (_turnManager.CurrentAP <= 0)
-        {
-            EndTurn();
-            return true;
-        }
-
         ulong now = Time.GetTicksMsec();
-        if (_endTurnPending && now - _endTurnPendingTime <= EndTurnConfirmWindowMs)
+        bool confirmed = _endTurnRequestedAt.HasValue
+            && now - _endTurnRequestedAt.Value <= EndTurnConfirmWindowMs;
+
+        if (_turnManager.CurrentAP > 0 && !confirmed)
         {
-            _endTurnPending = false;
-            EndTurn();
-            return true;
+            _endTurnRequestedAt = now;
+            return false;
         }
 
-        _endTurnPending = true;
-        _endTurnPendingTime = now;
-        return false;
-    }
-
-    public void CancelPending() => _endTurnPending = false;
-
-    private void EndTurn()
-    {
+        CancelPending();
+        var startingTeam = _turnManager.NextTeam;
         foreach (var unit in _unitManager.GetAllUnits())
         {
             unit.OnTurnStart();
-            unit.TickStatuses();
+            unit.TickStatuses(startingTeam);
         }
 
         _turnManager.EndTurn();
-        _unitManager.UpdateTeamFrames(_turnManager.CurrentTeam);
+        _unitManager.UpdateTeamFrames(startingTeam);
+        return true;
     }
+
+    public void CancelPending() => _endTurnRequestedAt = null;
 }

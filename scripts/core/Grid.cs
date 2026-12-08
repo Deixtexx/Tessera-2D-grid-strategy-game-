@@ -1,353 +1,470 @@
 using Godot;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
 public partial class Grid : TileMapLayer
 {
-    [Export] public int MapWidth { get; set; } = 8;
-    [Export] public int MapHeight { get; set; } = 8;
+	[Export] public int MapWidth { get; set; } = 8;
+	[Export] public int MapHeight { get; set; } = 8;
 
-    [Export] public UnitManager UnitManager { get; set; }
-    [Export] public TurnManager TurnManager { get; set; }
-    [Export] public MessageUI MessageUI { get; set; }
-    [Export] public TurnUI TurnUI { get; set; }
+	[Export] public UnitManager UnitManager { get; set; }
+	[Export] public TurnManager TurnManager { get; set; }
+	[Export] public MessageUI MessageUI { get; set; }
+	[Export] public BattleResultUI BattleResult { get; set; }
+	[Export] public UnitDetailsUI UnitDetails { get; set; }
 
-    [Export] public TileMapLayer HighlightLayer { get; set; }
-    [Export] public int HighlightSourceId { get; set; } = 1;
-    [Export] public Vector2I HighlightAtlasCoords { get; set; } = new Vector2I(0, 0);
+	[Export] public TileMapLayer HighlightLayer { get; set; }
+	[Export] public int HighlightSourceId { get; set; } = 1;
+	[Export] public Vector2I HighlightAtlasCoords { get; set; } = new Vector2I(0, 0);
 
-    [Export] public TileMapLayer AttackHighlightLayer { get; set; }
-    [Export] public int AttackHighlightSourceId { get; set; } = 0;
-    [Export] public Vector2I AttackHighlightAtlasCoords { get; set; } = new Vector2I(0, 0);
+	[Export] public TileMapLayer AttackHighlightLayer { get; set; }
+	[Export] public int AttackHighlightSourceId { get; set; } = 0;
+	[Export] public Vector2I AttackHighlightAtlasCoords { get; set; } = new Vector2I(0, 0);
 
-    [Export] public TileMapLayer PreviewHighlightLayer { get; set; }
-    [Export] public int PreviewSourceId { get; set; } = 0;
-    [Export] public Vector2I PreviewAtlasCoords { get; set; } = new Vector2I(0, 0);
+	[Export] public TileMapLayer PreviewHighlightLayer { get; set; }
+	[Export] public int PreviewSourceId { get; set; } = 0;
+	[Export] public Vector2I PreviewAtlasCoords { get; set; } = new Vector2I(0, 0);
 
-    [Export] public TileMapLayer AbilityRangeLayer { get; set; }
-    [Export] public int AbilityRangeSourceId { get; set; } = 0;
-    [Export] public Vector2I AbilityRangeAtlasCoords { get; set; } = new Vector2I(0, 0);
+	[Export] public TileMapLayer AbilityRangeLayer { get; set; }
+	[Export] public int AbilityRangeSourceId { get; set; } = 0;
+	[Export] public Vector2I AbilityRangeAtlasCoords { get; set; } = new Vector2I(0, 0);
 
-    private SelectionController _selection;
-    private MovementController _movement;
-    private AttackController _attack;
-    private AbilityController _ability;
-    private TurnController _turn;
-    private HighlightController _highlight;
+	private SelectionController _selection;
+	private MovementController _movement;
+	private AttackController _attack;
+	private AbilityController _ability;
+	private TurnController _turn;
+	private HighlightController _highlight;
+	private DeploymentController _deployment;
 
-    private List<Vector2I> _reachableCells = new();
-    private Dictionary<Vector2I, int> _reachableCosts = new();
+	public BuildingManager Buildings { get; private set; }
 
-    private bool _busy;
+	private Dictionary<Vector2I, int> _reachableCosts;
+	private Vector2I? _previewCell;
 
-    public bool IsInsideBoard(Vector2I cell) =>
-    cell.X >= 0 && cell.X < MapWidth && cell.Y >= 0 && cell.Y < MapHeight;
+	private bool _busy;
+	private bool _battleEnded;
 
-    public Vector2I CellUnderMouse() => LocalToMap(ToLocal(GetGlobalMousePosition()));
-    public Vector2 CellCenterGlobal(Vector2I cell) => ToGlobal(MapToLocal(cell));
+	private Unit ControllableUnit => CanControl(_selection.SelectedUnit) ? _selection.SelectedUnit : null;
 
-    public override void _Ready()
-    {
-        if (UnitManager is null || TurnManager is null || MessageUI is null || TurnUI is null)
-        {
-            GD.PushError("Grid: назначь UnitManager / TurnManager / MessageUI / TurnUI в Inspector.");
-            SetProcessUnhandledInput(false);
-            SetProcess(false);
-            return;
-        }
+	private bool CanControl(Unit unit) =>
+		IsInstanceValid(unit) && unit.CurrentHealth > 0 && unit.Team == TurnManager.CurrentTeam && !unit.IsStunned();
 
-        _highlight = new HighlightController(
-            HighlightLayer, HighlightSourceId, HighlightAtlasCoords,
-            AttackHighlightLayer, AttackHighlightSourceId, AttackHighlightAtlasCoords,
-            PreviewHighlightLayer, PreviewSourceId, PreviewAtlasCoords,
-            AbilityRangeLayer, AbilityRangeSourceId, AbilityRangeAtlasCoords
+	public Rect2I BoardBounds => new(0, 0, MapWidth, MapHeight);
 
-        );
+	public bool IsInsideBoard(Vector2I cell) => BoardBounds.HasPoint(cell);
 
-        _selection = new SelectionController();
-        _selection.SelectionChanged += OnSelectionChanged;
+	private Vector2I CellUnderMouse() => LocalToMap(ToLocal(GetGlobalMousePosition()));
+	public Vector2 CellCenterGlobal(Vector2I cell) => ToGlobal(MapToLocal(cell));
 
-        _movement = new MovementController(UnitManager, TurnManager, this, MapWidth, MapHeight);
-        _attack = new AttackController(UnitManager, TurnManager);
-        _ability = new AbilityController(UnitManager, TurnManager);
-        _turn = new TurnController(UnitManager, TurnManager);
-    }
+	public bool IsCellOccupied(Vector2I cell) =>
+		UnitManager.IsCellOccupied(cell) || Buildings?.GetBuildingAt(cell) != null;
 
-    public override void _UnhandledInput(InputEvent @event)
-    {
-        if (_busy) return;
+	public Rect2I GetDeploymentZone(UnitData.Faction team)
+	{
+		int width = MapWidth / 2;
+		int x = team == UnitData.Faction.Player ? 0 : MapWidth - width;
+		return new Rect2I(x, 0, width, MapHeight);
+	}
 
-        if (@event.IsActionPressed("end_turn"))
-        {
-            if (_turn.TryEndTurn()) _selection.Deselect();
-            else MessageUI.ShowMessage($"У вас ещё есть AP ({TurnManager.CurrentAP}). Нажмите Space ещё раз.", Colors.Yellow);
-            GetViewport().SetInputAsHandled();
-            return;
-        }
+	internal Rect2 GetCellBounds(Rect2I cells)
+	{
+		var tileSize = (Vector2)TileSet.TileSize;
+		return new Rect2(MapToLocal(cells.Position) - tileSize / 2f, (Vector2)cells.Size * tileSize);
+	}
 
-        if (@event is InputEventKey keyEvent && keyEvent.Pressed && !keyEvent.Echo)
-        {
-            int index = keyEvent.PhysicalKeycode switch
-            {
-                Key.Key1 => 0,
-                Key.Key2 => 1,
-                Key.Key3 => 2,
-                _ => -1
-            };
-            if (index >= 0)
-            {
-                SelectAbilityByIndex(index);
-                GetViewport().SetInputAsHandled();
-                return;
-            }
-        }
+	internal static IEnumerable<Vector2I> GetCellsInArea(Rect2I area)
+	{
+		var end = area.End;
+		for (int y = area.Position.Y; y < end.Y; y++)
+		{
+			for (int x = area.Position.X; x < end.X; x++)
+				yield return new Vector2I(x, y);
+		}
+	}
 
-        if (@event is not InputEventMouseButton mouseEvent || !mouseEvent.Pressed) return;
+	public IEnumerable<Vector2I> GetCellsInPattern(Vector2I origin, IEnumerable<Vector2I> offsets)
+	{
+		foreach (var offset in offsets)
+		{
+			var cell = origin + offset;
+			if (IsInsideBoard(cell))
+				yield return cell;
+		}
+	}
 
-        _turn.CancelPending();
+	public override void _Ready()
+	{
+		if (UnitManager is null || TurnManager is null || MessageUI is null)
+		{
+			GD.PushError("Grid: назначь UnitManager / TurnManager / MessageUI в Inspector.");
+			SetProcessUnhandledInput(false);
+			SetProcess(false);
+			return;
+		}
 
-        if (mouseEvent.ButtonIndex == MouseButton.Right)
-        {
-            if (_selection.SelectedUnit != null)
-                _selection.SetMode(_selection.Mode == InteractionMode.Move
-                    ? InteractionMode.Attack : InteractionMode.Move);
-            GetViewport().SetInputAsHandled();
-            return;
-        }
+		_highlight = new HighlightController(
+			HighlightLayer, HighlightSourceId, HighlightAtlasCoords,
+			AttackHighlightLayer, AttackHighlightSourceId, AttackHighlightAtlasCoords,
+			PreviewHighlightLayer, PreviewSourceId, PreviewAtlasCoords,
+			AbilityRangeLayer, AbilityRangeSourceId, AbilityRangeAtlasCoords);
 
-        if (mouseEvent.ButtonIndex != MouseButton.Left) return;
+		_selection = new SelectionController();
+		_selection.SelectionChanged += OnSelectionChanged;
 
-        Vector2I cell = CellUnderMouse();
-        if (!IsInsideBoard(cell)) return;
+		_movement = new MovementController(TurnManager, this);
+		_attack = new AttackController(TurnManager);
+		_ability = new AbilityController(this, UnitManager, TurnManager);
+		_turn = new TurnController(UnitManager, TurnManager);
+		Buildings = new BuildingManager(this);
+		_deployment = new DeploymentController(this);
+	}
 
-        var unitAtCell = UnitManager.GetUnitAt(cell);
+	public override void _UnhandledInput(InputEvent @event)
+	{
+		if (_busy || _battleEnded) return;
 
-        switch (_selection.Mode)
-        {
-            case InteractionMode.Move: HandleMoveClick(cell, unitAtCell); break;
-            case InteractionMode.Attack: HandleAttackClick(cell, unitAtCell); break;
-            case InteractionMode.Ability: HandleAbilityClick(cell, unitAtCell); break;
-        }
-    }
+		if (@event.IsActionPressed("end_turn"))
+		{
+			if (_turn.TryEndTurn())
+			{
+				_deployment.Cancel();
+				_selection.Deselect();
+				CheckBattleOutcome();
+			}
+			else
+				MessageUI.ShowMessage($"У вас ещё есть AP ({TurnManager.CurrentAP}). Нажмите Space ещё раз.", Colors.Yellow);
+			GetViewport().SetInputAsHandled();
+			return;
+		}
 
-    public override void _Process(double delta)
-    {
-        if (_busy || _selection.Mode != InteractionMode.Ability || _selection.SelectedAbility == null || _selection.SelectedUnit == null)
-        {
-            _highlight.ClearPreview();
-            return;
-        }
+		if (@event is InputEventKey keyEvent && keyEvent.Pressed && !keyEvent.Echo)
+		{
+			if (keyEvent.PhysicalKeycode == Key.Escape)
+			{
+				if (_deployment.IsActive)
+					_deployment.Cancel();
+				else
+					_selection.Deselect();
+				GetViewport().SetInputAsHandled();
+				return;
+			}
 
-        Vector2 localPos = ToLocal(GetGlobalMousePosition());
-        Vector2I hoveredCell = LocalToMap(localPos);
+			int index = keyEvent.PhysicalKeycode switch
+			{
+				Key.Key1 => 0,
+				Key.Key2 => 1,
+				Key.Key3 => 2,
+				_ => -1
+			};
+			if (index >= 0)
+			{
+				_deployment.Cancel();
+				SelectAbilityByIndex(index);
+				GetViewport().SetInputAsHandled();
+				return;
+			}
+		}
 
-        Vector2I offset = hoveredCell - _selection.SelectedUnit.GridPosition;
-        bool inTargeting = false;
-        foreach (var p in _selection.SelectedAbility.TargetingPattern)
-            if (p == offset) { inTargeting = true; break; }
+		if (@event is not InputEventMouseButton mouseEvent || !mouseEvent.Pressed) return;
 
-        if (!inTargeting)
-        {
-            _highlight.ClearPreview();
-            return;
-        }
+		_turn.CancelPending();
 
-        var previewCells = _ability.GetPreviewCells(hoveredCell, _selection.SelectedAbility, MapWidth, MapHeight);
-        _highlight.ShowPreviewCells(previewCells);
-    }
+		if (mouseEvent.ButtonIndex == MouseButton.Right)
+		{
+			if (_deployment.IsActive)
+				_deployment.Cancel();
+			else if (ControllableUnit != null)
+				_selection.SetMode(_selection.Mode == InteractionMode.Move
+					? InteractionMode.Attack : InteractionMode.Move);
+			GetViewport().SetInputAsHandled();
+			return;
+		}
 
-    private void HandleMoveClick(Vector2I cell, Unit unitAtCell)
-    {
-        if (unitAtCell != null)
-        {
-            if (unitAtCell.Data.Team != TurnManager.CurrentTeam)
-            {
-                MessageUI.ShowMessage("Это юнит другой команды", Colors.Red);
-                return;
-            }
-            if (unitAtCell.IsStunned())
-            {
-                MessageUI.ShowMessage($"{unitAtCell.Data.UnitName} оглушён", Colors.Yellow);
-                return;
-            }
-            if (_selection.SelectedUnit == unitAtCell)
-            {
-                _selection.Deselect();
-                return;
-            }
-            _selection.SelectUnit(unitAtCell);
-            return;
-        }
+		if (mouseEvent.ButtonIndex != MouseButton.Left) return;
 
-        if (_selection.SelectedUnit == null) return;
+		var localEvent = (InputEventMouseButton)MakeInputLocal(mouseEvent);
+		if (_deployment.IsActive)
+		{
+			PlacePurchase(localEvent.Position);
+			GetViewport().SetInputAsHandled();
+			return;
+		}
 
-        var result = _movement.TryMove(_selection.SelectedUnit, cell, _reachableCosts);
+		Vector2I cell = LocalToMap(localEvent.Position);
+		if (!IsInsideBoard(cell)) return;
 
-        switch (result)
-        {
-            case MovementController.MoveResult.Success:
-                _selection.Deselect();
-                break;
-            case MovementController.MoveResult.NotEnoughAP:
-                MessageUI.ShowMessage("Недостаточно AP", Colors.Red);
-                break;
-            case MovementController.MoveResult.Unreachable:
-                MessageUI.ShowMessage("Клетка недоступна", Colors.Red);
-                break;
-            case MovementController.MoveResult.CellOccupied:
-                MessageUI.ShowMessage("Клетка занята", Colors.Red);
-                break;
-            case MovementController.MoveResult.Stunned:
-                MessageUI.ShowMessage("Юнит оглушён", Colors.Yellow);
-                break;
-        }
-    }
+		switch (_selection.Mode)
+		{
+			case InteractionMode.Move: HandleMoveClick(cell, UnitManager.GetUnitAt(cell)); break;
+			case InteractionMode.Attack: HandleAttackClick(UnitManager.GetUnitAt(cell)); break;
+			case InteractionMode.Ability: HandleAbilityClick(cell); break;
+		}
+	}
 
-    private async void HandleAttackClick(Vector2I cell, Unit targetUnit)
-    {
-        var attacker = _selection.SelectedUnit;   // фиксируем ДО await
+	public override void _Process(double delta)
+	{
+		if (_deployment.IsActive)
+		{
+			_deployment.UpdatePreview(GetLocalMousePosition());
+			return;
+		}
 
-        if (attacker is null) { MessageUI.ShowMessage("Сначала выберите юнита", Colors.Red); return; }
-        if (attacker.IsStunned()) { MessageUI.ShowMessage("Юнит оглушён", Colors.Red); return; }
-        if (targetUnit is null) { MessageUI.ShowMessage("Нет цели", Colors.Red); return; }
-        if (targetUnit.Data.Team == attacker.Data.Team) { MessageUI.ShowMessage("Нельзя атаковать союзника", Colors.Red); return; }
-        if (!_attack.IsInAttackPattern(cell, attacker)) { MessageUI.ShowMessage("Цель вне паттерна атаки", Colors.Red); return; }
+		var caster = ControllableUnit;
+		var ability = _selection.SelectedAbility;
+		if (_busy || _battleEnded || caster == null || ability == null)
+		{
+			ClearPreview();
+			return;
+		}
 
-        _busy = true;
-        bool success = false;
-        try { success = await _attack.TryAttack(attacker, targetUnit); }
-        catch (System.Exception e) { GD.PushError($"Attack failed: {e}"); }
-        finally { _busy = false; }
+		var hoveredCell = CellUnderMouse();
+		if (_previewCell == hoveredCell) return;
+		if (!_ability.IsInTargetingPattern(hoveredCell, caster, ability))
+		{
+			ClearPreview();
+			return;
+		}
 
-        if (success && IsInstanceValid(attacker) && _selection.SelectedUnit == attacker)
-            _selection.Deselect();
-    }
+		_previewCell = hoveredCell;
+		_highlight.ShowPreviewCells(_ability.GetPreviewCells(hoveredCell, ability));
+	}
 
-    private async void HandleAbilityClick(Vector2I cell, Unit targetUnit)
-    {
-        var caster = _selection.SelectedUnit;
-        var ability = _selection.SelectedAbility;
+	private void ClearPreview()
+	{
+		if (_previewCell == null) return;
+		_previewCell = null;
+		_highlight.ClearPreview();
+	}
 
-        if (caster == null || ability == null)
-        {
-            MessageUI.ShowMessage("Способность не выбрана", Colors.Red);
-            return;
-        }
-        if (caster.IsStunned())
-        {
-            MessageUI.ShowMessage("Юнит оглушён", Colors.Red);
-            return;
-        }
-        if (!_ability.IsInTargetingPattern(cell, caster, ability))
-        {
-            MessageUI.ShowMessage("Цель вне зоны способности", Colors.Red);
-            return;
-        }
+	public void BeginRecruitment(UnitData unit)
+	{
+		if (!PrepareDeployment()) return;
+		_deployment.Select(unit);
+		MessageUI.ShowMessage($"Размещение: {unit.RecruitDisplayName}", Colors.Gold);
+	}
 
-        switch (ability.Target)
-        {
-            case AbilityTargetType.Enemy:
-                if (targetUnit == null || targetUnit.Data.Team == caster.Data.Team)
-                { MessageUI.ShowMessage("Нужна вражеская цель", Colors.Red); return; }
-                break;
-            case AbilityTargetType.Ally:
-                if (targetUnit == null || targetUnit.Data.Team != caster.Data.Team)
-                { MessageUI.ShowMessage("Нужна союзная цель", Colors.Red); return; }
-                break;
-            case AbilityTargetType.EmptyCell:
-                if (targetUnit != null)
-                { MessageUI.ShowMessage("Нужна пустая клетка", Colors.Red); return; }
-                break;
-            case AbilityTargetType.AnyCell:
-                // Разрешено и на юнита, и на пустую клетку - ничего не проверяем
-                break;
-        }
+	public void BeginConstruction(BuildingData building)
+	{
+		if (!PrepareDeployment()) return;
+		_deployment.Select(building);
+		MessageUI.ShowMessage($"Размещение: {building.BuildingName}", Colors.Gold);
+	}
 
-        AbilityController.AbilityResult result;
-        _busy = true;
-        try { result = await _ability.TryUseAbility(caster, targetUnit, ability, cell, this); }
-        catch (System.Exception e) { GD.PushError($"Ability failed: {e}"); return; }
-        finally { _busy = false; }
+	private bool PrepareDeployment()
+	{
+		if (_deployment == null || _battleEnded) return false;
+		if (_busy)
+		{
+			MessageUI.ShowMessage("Дождитесь окончания действия", Colors.Yellow);
+			return false;
+		}
 
-        if (!IsInsideTree()) return;
+		_turn.CancelPending();
+		_selection.Deselect();
+		return true;
+	}
 
-        switch (result)
-        {
-            case AbilityController.AbilityResult.Success:
-            case AbilityController.AbilityResult.Interrupted:
-                _selection.Deselect();
-                break;
-            case AbilityController.AbilityResult.NotEnoughAP:
-                MessageUI.ShowMessage("Недостаточно AP", Colors.Red);
-                break;
-            case AbilityController.AbilityResult.CellOccupied:
-                MessageUI.ShowMessage("Клетка занята", Colors.Red);
-                break;
-            case AbilityController.AbilityResult.InvalidTarget:
-                MessageUI.ShowMessage("Недопустимая цель", Colors.Red);
-                break;
-            case AbilityController.AbilityResult.OutOfRange:
-                MessageUI.ShowMessage("Цель вне зоны", Colors.Red);
-                break;
-        }
-    }
+	private void PlacePurchase(Vector2 mouseLocal)
+	{
+		var result = _deployment.TryPlace(mouseLocal);
+		if (result == DeploymentController.Result.Success)
+		{
+			_deployment.Cancel();
+			MessageUI.ShowMessage("Размещено", Colors.Gold);
+			return;
+		}
 
-    private void OnSelectionChanged()
-    {
-        _highlight.ClearAll();
-        _reachableCells.Clear();
-        _reachableCosts.Clear();
+		var message = result switch
+		{
+			DeploymentController.Result.OutsideBoard => "Целиком разместите покупку на поле",
+			DeploymentController.Result.WrongSide => "Размещение только на своей половине",
+			DeploymentController.Result.Occupied => "Клетки должны быть свободны",
+			DeploymentController.Result.NotEnoughGold => "Недостаточно золота",
+			_ => "Не удалось разместить покупку"
+		};
+		MessageUI.ShowMessage(message, Colors.OrangeRed);
+	}
 
-        if (_selection.SelectedUnit == null) return;
+	private void HandleMoveClick(Vector2I cell, Unit unitAtCell)
+	{
+		if (unitAtCell != null)
+		{
+			if (_selection.SelectedUnit == unitAtCell)
+			{
+				_selection.Deselect();
+				return;
+			}
+			_selection.SelectUnit(unitAtCell);
+			return;
+		}
 
-        if (_selection.Mode == InteractionMode.Move)
-        {
-            _movement.GetReachableCells(_selection.SelectedUnit, out _reachableCosts);
-            _highlight.ShowMoveCells(_reachableCosts
-                .Where(kv => kv.Value <= TurnManager.CurrentAP)
-                .Select(kv => kv.Key)
-                .ToList());
-        }
-        else if (_selection.Mode == InteractionMode.Attack)
-        {
-            var cells = _attack.GetAttackCells(_selection.SelectedUnit, MapWidth, MapHeight);
-            _highlight.ShowAttackCells(cells);
-        }
-        else if (_selection.Mode == InteractionMode.Ability && _selection.SelectedAbility != null)
-        {
-            var rangeCells = GetTargetingCells(_selection.SelectedUnit, _selection.SelectedAbility);
-            _highlight.ShowAbilityRange(rangeCells);
-        }
-    }
+		var unit = ControllableUnit;
+		if (unit == null)
+		{
+			_selection.Deselect();
+			return;
+		}
 
-    private void SelectAbilityByIndex(int index)
-    {
-        if (_selection.SelectedUnit == null)
-        {
-            MessageUI.ShowMessage("Сначала выберите юнита", Colors.Red);
-            return;
-        }
+		var result = _movement.TryMove(unit, cell, _reachableCosts);
 
-        var abilities = _selection.SelectedUnit.Data.Abilities;
-        if (index < 0 || index >= abilities.Count)
-        {
-            MessageUI.ShowMessage("У этого юнита нет такой способности", Colors.Red);
-            return;
-        }
+		switch (result)
+		{
+			case MovementController.MoveResult.Success:
+				_selection.Deselect();
+				break;
+			case MovementController.MoveResult.NotEnoughAP:
+				MessageUI.ShowMessage("Недостаточно AP", Colors.Red);
+				break;
+			case MovementController.MoveResult.Unreachable:
+				MessageUI.ShowMessage("Клетка недоступна", Colors.Red);
+				break;
+			case MovementController.MoveResult.CellOccupied:
+				MessageUI.ShowMessage("Клетка занята", Colors.Red);
+				break;
+			case MovementController.MoveResult.Stunned:
+				MessageUI.ShowMessage("Юнит оглушён", Colors.Yellow);
+				break;
+		}
+	}
 
-        _selection.SelectAbility(abilities[index]);
-        MessageUI.ShowMessage($"Выбрана способность: {abilities[index].AbilityName}", Colors.Yellow);
-    }
+	private async void HandleAttackClick(Unit target)
+	{
+		AttackController.AttackResult result;
+		_busy = true;
+		try { result = await _attack.TryAttack(ControllableUnit, target); }
+		catch (Exception exception) { GD.PushError($"Attack failed: {exception}"); return; }
+		finally { _busy = false; }
 
-    private List<Vector2I> GetTargetingCells(Unit caster, AbilityData ability)
-    {
-        var result = new List<Vector2I>();
-        foreach (var offset in ability.TargetingPattern)
-        {
-            Vector2I cell = caster.GridPosition + offset;
-            if (cell.X >= 0 && cell.X < MapWidth && cell.Y >= 0 && cell.Y < MapHeight)
-                result.Add(cell);
-        }
-        return result;
-    }
+		if (!IsInsideTree()) return;
+
+		if (result is AttackController.AttackResult.Success or AttackController.AttackResult.Interrupted)
+		{
+			_selection.Deselect();
+			CheckBattleOutcome();
+			return;
+		}
+
+		string message = result switch
+		{
+			AttackController.AttackResult.NoAttacker => "Сначала выберите юнита",
+			AttackController.AttackResult.Stunned => "Юнит оглушён",
+			AttackController.AttackResult.NoTarget => "Нет цели",
+			AttackController.AttackResult.AllyTarget => "Нельзя атаковать союзника",
+			AttackController.AttackResult.OutOfRange => "Цель вне паттерна атаки",
+			AttackController.AttackResult.NotEnoughAP => "Недостаточно AP",
+			_ => null
+		};
+		if (message != null)
+			MessageUI.ShowMessage(message, Colors.Red);
+	}
+
+	private async void HandleAbilityClick(Vector2I cell)
+	{
+		var ability = _selection.SelectedAbility;
+		AbilityController.AbilityResult result;
+		_busy = true;
+		try { result = await _ability.TryUseAbility(ControllableUnit, ability, cell); }
+		catch (Exception exception) { GD.PushError($"Ability failed: {exception}"); return; }
+		finally { _busy = false; }
+
+		if (!IsInsideTree()) return;
+
+		if (result is AbilityController.AbilityResult.Success or AbilityController.AbilityResult.Interrupted)
+		{
+			_selection.Deselect();
+			CheckBattleOutcome();
+			return;
+		}
+
+		string message = result switch
+		{
+			AbilityController.AbilityResult.NoAbility => "Способность не выбрана",
+			AbilityController.AbilityResult.Stunned => "Юнит оглушён",
+			AbilityController.AbilityResult.NotEnoughAP => "Недостаточно AP",
+			AbilityController.AbilityResult.CellOccupied => "Клетка занята",
+			AbilityController.AbilityResult.OutOfRange => "Цель вне зоны способности",
+			AbilityController.AbilityResult.InvalidTarget => ability.Target switch
+			{
+				AbilityTargetType.Enemy => "Нужна вражеская цель",
+				AbilityTargetType.Ally => "Нужна союзная цель",
+				AbilityTargetType.EmptyCell => "Нужна пустая клетка",
+				_ => "Недопустимая цель"
+			},
+			_ => null
+		};
+		if (message != null)
+			MessageUI.ShowMessage(message, Colors.Red);
+	}
+
+	private void CheckBattleOutcome()
+	{
+		if (!UnitManager.BothTeamsDeployed) return;
+
+		bool playerAlive = false;
+		bool enemyAlive = false;
+		foreach (var unit in UnitManager.GetAllUnits())
+		{
+			playerAlive |= unit.Team == UnitData.Faction.Player;
+			enemyAlive |= unit.Team == UnitData.Faction.Enemy;
+			if (playerAlive && enemyAlive) return;
+		}
+
+		_battleEnded = true;
+		UnitData.Faction? winner = playerAlive ? UnitData.Faction.Player
+			: enemyAlive ? UnitData.Faction.Enemy : null;
+		BattleResult?.ShowResult(winner);
+	}
+
+	private void OnSelectionChanged()
+	{
+		_highlight.ClearAll();
+		_previewCell = null;
+		_reachableCosts = null;
+
+		var unit = _selection.SelectedUnit;
+		bool canControl = CanControl(unit);
+		UnitDetails?.Inspect(unit, canControl);
+		if (!canControl) return;
+
+		switch (_selection.Mode)
+		{
+			case InteractionMode.Move:
+				_reachableCosts = _movement.GetReachableCosts(unit);
+				_highlight.ShowMoveCells(_reachableCosts
+					.Where(entry => entry.Value <= TurnManager.CurrentAP)
+					.Select(entry => entry.Key));
+				break;
+			case InteractionMode.Attack:
+				_highlight.ShowAttackCells(GetCellsInPattern(unit.GridPosition, unit.Data.AttackPattern));
+				break;
+			case InteractionMode.Ability:
+				var ability = _selection.SelectedAbility;
+				_highlight.ShowAbilityRange(GetCellsInPattern(unit.GridPosition, ability.TargetingPattern));
+				break;
+		}
+	}
+
+	private void SelectAbilityByIndex(int index)
+	{
+		if (_selection.SelectedUnit == null)
+		{
+			MessageUI.ShowMessage("Сначала выберите юнита", Colors.Red);
+			return;
+		}
+
+		var unit = ControllableUnit;
+		if (unit == null) return;
+
+		var abilities = unit.Data.Abilities;
+		if (index < 0 || index >= abilities.Count)
+		{
+			MessageUI.ShowMessage("У этого юнита нет такой способности", Colors.Red);
+			return;
+		}
+
+		_selection.SelectAbility(abilities[index]);
+		MessageUI.ShowMessage($"Выбрана способность: {abilities[index].AbilityName}", Colors.Yellow);
+	}
 }

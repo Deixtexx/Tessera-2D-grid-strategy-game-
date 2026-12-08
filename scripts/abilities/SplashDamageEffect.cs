@@ -1,4 +1,5 @@
 using Godot;
+using System.Collections.Generic;
 
 [GlobalClass]
 public partial class SplashDamageEffect : AbilityEffect
@@ -12,10 +13,7 @@ public partial class SplashDamageEffect : AbilityEffect
         Vector2I.Zero, Vector2I.Right, Vector2I.Left, Vector2I.Up, Vector2I.Down
     };
 
-    public override Godot.Collections.Array<Vector2I> GetEffectOffsets()
-    {
-        return SplashOffsets;
-    }
+    public override IEnumerable<Vector2I> GetEffectOffsets() => SplashOffsets;
 
     public override int Apply(Unit target, Unit caster, UnitManager unitManager, Vector2I targetCell)
     {
@@ -23,13 +21,8 @@ public partial class SplashDamageEffect : AbilityEffect
         foreach (var offset in SplashOffsets)
         {
             var unitAtCell = unitManager.GetUnitAt(targetCell + offset);
-            if (unitAtCell != null && unitAtCell.Data.Team != caster.Data.Team)
-            {
-                int damage = Damage;
-                foreach (var passive in caster.Data.Passives)
-                    damage = passive.ModifyOutgoingDamage(damage, caster, unitAtCell);
-                total += unitAtCell.TakeDamage(damage);
-            }
+            if (unitAtCell == null || unitAtCell.Team == caster.Team) continue;
+            total += unitAtCell.TakeDamage(caster.ModifyOutgoingDamage(Damage, unitAtCell));
         }
         return total;
     }

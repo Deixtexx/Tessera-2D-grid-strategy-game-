@@ -21,13 +21,6 @@ public partial class AbilityData : Resource
         Vector2I.Right, Vector2I.Left, Vector2I.Up, Vector2I.Down
     };
 
-    // Форма эффекта относительно выбранной цели
-    [Export]
-    public Godot.Collections.Array<Vector2I> EffectPattern { get; set; } = new()
-    {
-        Vector2I.Zero
-    };
-
     [Export] public Godot.Collections.Array<AbilityEffect> Effects { get; set; } = new();
 
     [ExportGroup("Ability VFX")]

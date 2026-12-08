@@ -10,23 +10,27 @@ public class SelectionController
 
     public void SelectUnit(Unit unit)
     {
-        SelectedUnit?.SetSelected(false);
+        if (GodotObject.IsInstanceValid(SelectedUnit))
+        {
+            SelectedUnit.UnitDied -= OnSelectedUnitDied;
+            SelectedUnit.SetSelected(false);
+        }
+
         SelectedUnit = unit;
-        SelectedUnit?.SetSelected(true);
+        if (SelectedUnit != null)
+        {
+            SelectedUnit.UnitDied += OnSelectedUnitDied;
+            SelectedUnit.SetSelected(true);
+        }
+
         SelectedAbility = null;
         Mode = InteractionMode.Move;
         SelectionChanged?.Invoke();
     }
 
-    public void Deselect()
-    {
-        if (GodotObject.IsInstanceValid(SelectedUnit))
-            SelectedUnit.SetSelected(false);
-        SelectedUnit = null;
-        SelectedAbility = null;
-        Mode = InteractionMode.Move;
-        SelectionChanged?.Invoke();
-    }
+    public void Deselect() => SelectUnit(null);
+
+    private void OnSelectedUnitDied(Unit unit) => Deselect();
 
     public void SelectAbility(AbilityData ability)
     {
