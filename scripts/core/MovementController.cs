@@ -1,5 +1,6 @@
 using Godot;
 using System.Collections.Generic;
+using System.Linq;
 
 public class MovementController
 {
@@ -21,6 +22,7 @@ public class MovementController
 
     public Dictionary<Vector2I, int> GetReachableCosts(Unit unit)
     {
+        bool flying = unit.Data.Movement == UnitData.MovementType.Flying;
         Vector2I start = unit.GridPosition;
         var costs = new Dictionary<Vector2I, int> { [start] = 0 };
         var queue = new PriorityQueue<Vector2I, int>();
@@ -33,7 +35,8 @@ public class MovementController
             foreach (var direction in Directions)
             {
                 var next = current + direction;
-                if (!_grid.IsInsideBoard(next) || _grid.IsCellOccupied(next)) continue;
+                if (!_grid.IsInsideBoard(next)) continue;
+                if (_grid.IsCellOccupied(next) && !(flying && _grid.IsFlyoverBarrier(next))) continue;
 
                 int stepCost = GetMoveCost(next, unit.Data.Movement) * unit.Data.MoveAPCostPerCell;
                 if (stepCost < 0) continue;
@@ -47,6 +50,11 @@ public class MovementController
         }
 
         costs.Remove(start);
+        if (flying)
+        {
+            foreach (var barrier in costs.Keys.Where(_grid.IsFlyoverBarrier).ToArray())
+                costs.Remove(barrier);
+        }
         return costs;
     }
 

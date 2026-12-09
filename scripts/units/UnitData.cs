@@ -6,7 +6,7 @@ public partial class UnitData : Resource
     public enum MovementType
     {
         Ground,   // ходит по земле, учитывает стоимость
-        Flying,   // летает, игнорирует стоимость рельефа
+        Flying,   // игнорирует стоимость рельефа и перелетает стены
         Water     // ходит только по воде (задел на будущее)
     }
 
@@ -14,6 +14,8 @@ public partial class UnitData : Resource
     [Export] public string RecruitName { get; set; } = "";
     [Export(PropertyHint.Range, "0,500,1,or_greater")]
     public int GoldCost { get; set; } = 40;
+    [Export(PropertyHint.Range, "0,50,1,or_greater")]
+    public int MaxPerTeam { get; set; }
 
     public string RecruitDisplayName => string.IsNullOrEmpty(RecruitName) ? UnitName : RecruitName;
 

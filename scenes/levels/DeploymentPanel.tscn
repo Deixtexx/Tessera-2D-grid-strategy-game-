@@ -9,6 +9,7 @@
 [ext_resource type="Resource" path="res://assets/data/thug.tres" id="7_thug"]
 [ext_resource type="Resource" path="res://assets/data/mage.tres" id="8_mage"]
 [ext_resource type="Resource" path="res://assets/data/buildings/spell_tower.tres" id="9_tower"]
+[ext_resource type="Resource" path="res://assets/data/builder.tres" id="10_builder"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 bg_color = Color(0.0667, 0.051, 0.0784, 0.96)
@@ -67,7 +68,7 @@ offset_bottom = 548.0
 theme = SubResource("Theme_deployment")
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 script = ExtResource("1_ui")
-Recruits = Array[ExtResource("2_unit_data")]([ExtResource("4_knight"), ExtResource("5_archer"), ExtResource("6_healer"), ExtResource("7_thug"), ExtResource("8_mage")])
+Recruits = Array[ExtResource("2_unit_data")]([ExtResource("4_knight"), ExtResource("5_archer"), ExtResource("6_healer"), ExtResource("7_thug"), ExtResource("8_mage"), ExtResource("10_builder")])
 Buildings = Array[ExtResource("3_building_data")]([ExtResource("9_tower")])
 
 [node name="Margin" type="MarginContainer" parent="."]

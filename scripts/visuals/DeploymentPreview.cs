@@ -34,12 +34,28 @@ public partial class DeploymentPreview : Node2D
 
     private void DrawZone(UnitData.Faction team)
     {
-        var zone = Board.GetDeploymentZone(team);
-        if (!zone.HasArea()) return;
-
         var color = FactionStyle.GetColor(team);
-        var bounds = Board.GetCellBounds(zone).Grow(-1f);
-        DrawRect(bounds, new Color(color, team == _team ? 0.13f : 0.06f));
-        DrawRect(bounds, new Color(color, team == _team ? 0.64f : 0.30f), false, 2f);
+        var fill = new Color(color, team == _team ? 0.13f : 0.06f);
+        var border = new Color(color, team == _team ? 0.64f : 0.30f);
+
+        foreach (var cell in Grid.GetCellsInArea(Board.BoardBounds))
+        {
+            if (!Board.IsInDeploymentZone(cell, team)) continue;
+
+            var bounds = Board.GetCellBounds(new Rect2I(cell, Vector2I.One));
+            DrawRect(bounds, fill);
+            var topLeft = bounds.Position;
+            var bottomRight = bounds.End;
+            var topRight = new Vector2(bottomRight.X, topLeft.Y);
+            var bottomLeft = new Vector2(topLeft.X, bottomRight.Y);
+            if (!Board.IsInDeploymentZone(cell + Vector2I.Up, team))
+                DrawLine(topLeft, topRight, border, 2f);
+            if (!Board.IsInDeploymentZone(cell + Vector2I.Right, team))
+                DrawLine(topRight, bottomRight, border, 2f);
+            if (!Board.IsInDeploymentZone(cell + Vector2I.Down, team))
+                DrawLine(bottomRight, bottomLeft, border, 2f);
+            if (!Board.IsInDeploymentZone(cell + Vector2I.Left, team))
+                DrawLine(bottomLeft, topLeft, border, 2f);
+        }
     }
 }
