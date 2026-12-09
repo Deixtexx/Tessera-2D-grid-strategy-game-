@@ -3,7 +3,7 @@ using System.Linq;
 
 public class DeploymentController
 {
-    public enum Result { Success, OutsideBoard, WrongSide, Occupied, NotEnoughGold, Failed }
+    public enum Result { Success, OutsideBoard, OutsideZone, Occupied, TeamLimitReached, NotEnoughGold, Failed }
 
     private readonly Grid _grid;
     private readonly DeploymentPreview _preview;
@@ -80,8 +80,11 @@ public class DeploymentController
     private Result Evaluate(Rect2I footprint, UnitData.Faction team)
     {
         if (!_grid.BoardBounds.Encloses(footprint)) return Result.OutsideBoard;
-        if (!_grid.GetDeploymentZone(team).Encloses(footprint)) return Result.WrongSide;
-        if (Grid.GetCellsInArea(footprint).Any(_grid.IsCellOccupied)) return Result.Occupied;
+
+        var cells = Grid.GetCellsInArea(footprint);
+        if (cells.Any(cell => !_grid.IsInDeploymentZone(cell, team))) return Result.OutsideZone;
+        if (cells.Any(_grid.IsCellOccupied)) return Result.Occupied;
+        if (_unit != null && _grid.UnitManager.IsTeamLimitReached(_unit, team)) return Result.TeamLimitReached;
 
         return _grid.TurnManager.GetGold(team) >= GoldCost ? Result.Success : Result.NotEnoughGold;
     }

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/buildings/BuildingData.cs" id="1_data"]
+[ext_resource type="Texture2D" path="res://assets/sprites/buildings/stone_wall.png" id="2_portrait"]
+[ext_resource type="PackedScene" path="res://scenes/buildings/StoneWallVisual.tscn" id="3_visual"]
+[ext_resource type="SpriteFrames" path="res://assets/sprites/effects/stone_wall_vfx_frames.tres" id="4_hit"]
+
+[resource]
+script = ExtResource("1_data")
+BuildingName = "Каменная стена"
+GoldCost = 15
+MaxPerTeam = 5
+MaxHealth = 60
+DamageReductionPercent = 60
+CanFlyOver = true
+Description = "Снижает получаемый урон на 60%. Летающие юниты могут перелетать через стену."
+Portrait = ExtResource("2_portrait")
+HitFrames = ExtResource("4_hit")
+HitOffset = Vector2(0, -4)
+VisualScene = ExtResource("3_visual")

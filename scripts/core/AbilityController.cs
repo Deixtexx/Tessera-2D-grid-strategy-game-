@@ -12,11 +12,14 @@ public class AbilityController
         OnCooldown,
         Stunned,
         NotEnoughAP,
+        NotEnoughGold,
+        BuildingLimitReached,
         CellOccupied,
         InvalidTarget,
         TargetImmune,
         OutOfRange,
         LineBlocked,
+        PathBlocked,
         Interrupted
     }
 
@@ -35,11 +38,21 @@ public class AbilityController
     public IEnumerable<Vector2I> GetReachableCells(Unit caster, AbilityData ability)
     {
         var cells = _grid.GetCellsInPattern(caster.GridPosition, ability.TargetingPattern);
-        return HasAreaEffect(ability) ? cells : cells.Where(cell => _grid.HasClearTargetLine(caster, cell));
+        bool hasAreaEffect = HasAreaEffect(ability);
+        bool movesCaster = ability.Effects.Any(effect => effect is DashEffect);
+        return cells.Where(cell => CheckTargetPath(caster, cell, hasAreaEffect, movesCaster) == AbilityResult.Success);
     }
 
-    public bool HasClearTargetLine(Unit caster, AbilityData ability, Vector2I targetCell) =>
-        HasAreaEffect(ability) || _grid.HasClearTargetLine(caster, targetCell);
+    public bool HasClearTargetPath(Unit caster, AbilityData ability, Vector2I targetCell) =>
+        CheckTargetPath(caster, targetCell, HasAreaEffect(ability), ability.Effects.Any(effect => effect is DashEffect))
+        == AbilityResult.Success;
+
+    private AbilityResult CheckTargetPath(Unit caster, Vector2I targetCell, bool hasAreaEffect, bool movesCaster)
+    {
+        if (movesCaster && !_grid.CanCrossWalls(caster, targetCell)) return AbilityResult.PathBlocked;
+        if (!hasAreaEffect && !_grid.HasClearTargetLine(caster, targetCell)) return AbilityResult.LineBlocked;
+        return AbilityResult.Success;
+    }
 
     public IEnumerable<Vector2I> GetPreviewCells(Vector2I hoveredCell, AbilityData ability) =>
         _grid.GetCellsInPattern(hoveredCell, GetEffectOffsets(ability));
@@ -61,12 +74,20 @@ public class AbilityController
             return AbilityResult.InvalidTarget;
         if (ability.Target == AbilityTargetType.Enemy && !target.CanReceiveDamage(DamageSource.Ability))
             return AbilityResult.TargetImmune;
-        if (!HasClearTargetLine(caster, ability, targetCell))
-            return AbilityResult.LineBlocked;
-
         var dash = ability.Effects.OfType<DashEffect>().FirstOrDefault();
+        var path = CheckTargetPath(caster, targetCell, HasAreaEffect(ability), dash != null);
+        if (path != AbilityResult.Success) return path;
         if (dash != null && _grid.IsCellOccupied(targetCell))
             return AbilityResult.CellOccupied;
+
+        var construction = ability.Effects.OfType<BuildWallEffect>().FirstOrDefault();
+        if (construction != null)
+        {
+            var wall = construction.Wall;
+            if (wall == null || caster.Team != _turnManager.CurrentTeam) return AbilityResult.InvalidTarget;
+            if (_grid.Buildings.IsTeamLimitReached(wall, caster.Team)) return AbilityResult.BuildingLimitReached;
+            if (_turnManager.GetGold(caster.Team) < wall.GoldCost) return AbilityResult.NotEnoughGold;
+        }
 
         if (!_turnManager.TrySpendAP(ability.APCost))
             return AbilityResult.NotEnoughAP;

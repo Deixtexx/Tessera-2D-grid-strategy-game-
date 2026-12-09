@@ -84,7 +84,8 @@ public partial class UnitDetailsUI : PanelContainer
         _access.Visible = !canControl;
         _access.Text = unit.IsStunned() ? "Оглушён" : "Осмотр противника";
         _attack.Text = $"{data.AttackDamage} урона / {data.AttackAPCost} AP";
-        _movement.Text = $"{data.MoveAPCostPerCell} AP за клетку";
+        var movement = data.Movement == UnitData.MovementType.Flying ? "Полёт · " : "";
+        _movement.Text = $"{movement}{data.MoveAPCostPerCell} AP за клетку";
         unit.AbilityCooldownsChanged += RefreshAbilities;
         RefreshAbilities();
         _passives.Visible = data.Passives.Count > 0;

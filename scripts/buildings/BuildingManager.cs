@@ -19,18 +19,27 @@ public class BuildingManager
     public Building GetBuildingAt(Vector2I cell) => _buildingsByCell.GetValueOrDefault(cell);
     public Building GetMainBuilding(UnitData.Faction team) => _mainBuildings.GetValueOrDefault(team);
 
+    internal bool IsTeamLimitReached(BuildingData data, UnitData.Faction team) =>
+        data.MaxPerTeam > 0 && _buildingsByCell.Values
+            .Where(building => building.Team == team && building.Data == data)
+            .Distinct()
+            .Count() >= data.MaxPerTeam;
+
     internal bool PlaceMainBuildings(BuildingData data)
     {
         var size = data.GetFootprintSize();
         if (_grid.MapWidth < size.X * 2 || _grid.MapHeight < size.Y) return false;
 
-        int y = (_grid.MapHeight - size.Y) / 2;
-        return TryPlace(data, UnitData.Faction.Player, new Vector2I(0, y), true)
-            && TryPlace(data, UnitData.Faction.Enemy, new Vector2I(_grid.MapWidth - size.X, y), true);
+        var bottomRight = _grid.BoardBounds.End - size;
+        return TryPlace(data, UnitData.Faction.Player, Vector2I.Zero, true)
+            && TryPlace(data, UnitData.Faction.Enemy, bottomRight, true);
     }
 
-    internal bool TryPlace(BuildingData data, UnitData.Faction team, Vector2I origin, bool isMainBuilding = false)
+    internal bool TryPlace(BuildingData data, UnitData.Faction team, Vector2I origin,
+        bool isMainBuilding = false, bool playConstruction = false)
     {
+        if (IsTeamLimitReached(data, team)) return false;
+
         var footprint = new Rect2I(origin, data.GetFootprintSize());
         if (!_grid.BoardBounds.Encloses(footprint)) return false;
         var cells = Grid.GetCellsInArea(footprint).ToArray();
@@ -64,6 +73,7 @@ public class BuildingManager
             }
         };
         building.TreeExited += ReleaseCells;
+        if (playConstruction) building.PlayConstruction();
         return true;
 
         void ReleaseCells()

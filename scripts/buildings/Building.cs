@@ -59,7 +59,11 @@ public partial class Building : Node2D, ICombatTarget
     {
         if (!CanReceiveDamage(source) || damage <= 0) return 0;
 
-        int dealt = Mathf.Min(damage, CurrentHealth);
+        int reduction = Mathf.Clamp(Data.DamageReductionPercent, 0, 100);
+        int reducedDamage = (int)((damage * (100L - reduction) + 99) / 100);
+        if (reducedDamage == 0) return 0;
+
+        int dealt = Mathf.Min(reducedDamage, CurrentHealth);
         CurrentHealth -= dealt;
         QueueRedraw();
         HealthChanged?.Invoke();
@@ -68,7 +72,7 @@ public partial class Building : Node2D, ICombatTarget
         {
             _hit.Stop();
             _hit.Show();
-            _hit.Play("impact");
+            _hit.Play(CurrentHealth == 0 && _hit.SpriteFrames.HasAnimation("destroy") ? "destroy" : "impact");
         }
 
         if (CurrentHealth == 0)
@@ -87,6 +91,20 @@ public partial class Building : Node2D, ICombatTarget
         }
 
         return dealt;
+    }
+
+    internal void PlayConstruction()
+    {
+        if (_visual == null) return;
+
+        var restingPosition = _visual.Position;
+        var fullScale = _visual.Scale;
+        _visual.Position += new Vector2(0, 12);
+        _visual.Scale *= new Vector2(0.9f, 0.24f);
+
+        var raise = CreateTween().SetParallel().SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+        raise.TweenProperty(_visual, "position", restingPosition, 0.21);
+        raise.TweenProperty(_visual, "scale", fullScale, 0.21);
     }
 
     public void SetSelected(bool selected)

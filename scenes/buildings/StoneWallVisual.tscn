@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/WallVisual.cs" id="1_wall"]
+[ext_resource type="Texture2D" path="res://assets/sprites/buildings/stone_wall.png" id="2_stone"]
+[ext_resource type="SpriteFrames" path="res://assets/sprites/buildings/stone_wall_crack_frames.tres" id="3_cracks"]
+[ext_resource type="SpriteFrames" path="res://assets/sprites/effects/landing_dust_frames.tres" id="4_dust"]
+
+[node name="StoneWallVisual" type="Node2D"]
+texture_filter = 1
+script = ExtResource("1_wall")
+
+[node name="Stone" type="Sprite2D" parent="."]
+texture = ExtResource("2_stone")
+
+[node name="Cracks" type="AnimatedSprite2D" parent="."]
+visible = false
+sprite_frames = ExtResource("3_cracks")
+animation = &"damage"
+
+[node name="Dust" type="AnimatedSprite2D" parent="."]
+position = Vector2(0, 20)
+z_index = 1
+modulate = Color(0.82, 0.87, 0.96, 1)
+sprite_frames = ExtResource("4_dust")
+animation = &"impact"
+autoplay = "impact"

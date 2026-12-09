@@ -65,15 +65,32 @@ public partial class Grid : TileMapLayer
 
 	public bool IsCellOccupied(Vector2I cell) => GetCombatTargetAt(cell) != null;
 
+	internal bool IsFlyoverBarrier(Vector2I cell) => Buildings?.GetBuildingAt(cell)?.Data.CanFlyOver == true;
+
 	internal bool HasClearTargetLine(Unit caster, Vector2I targetCell)
 	{
-		var cell = caster.GridPosition;
+		var target = GetCombatTargetAt(targetCell);
+		return TraceClearLine(caster.GridPosition, targetCell, IsBlocked);
+
+		bool IsBlocked(Vector2I position)
+		{
+			var occupant = GetCombatTargetAt(position);
+			return occupant != null && occupant != target
+				&& (occupant is Building || occupant.Team != caster.Team);
+		}
+	}
+
+	internal bool CanCrossWalls(Unit unit, Vector2I targetCell) =>
+		unit.Data.Movement == UnitData.MovementType.Flying
+		|| TraceClearLine(unit.GridPosition, targetCell, IsFlyoverBarrier);
+
+	private static bool TraceClearLine(Vector2I cell, Vector2I targetCell, Func<Vector2I, bool> isBlocked)
+	{
 		var delta = targetCell - cell;
 		var distance = delta.Abs();
 		var horizontal = new Vector2I(Math.Sign(delta.X), 0);
 		var vertical = new Vector2I(0, Math.Sign(delta.Y));
 		var crossed = Vector2I.Zero;
-		var target = GetCombatTargetAt(targetCell);
 
 		while (cell != targetCell)
 		{
@@ -83,7 +100,7 @@ public partial class Grid : TileMapLayer
 			if (nextX == nextY)
 			{
 				// A corner is open when at least one of its neighboring cells is open.
-				if (IsBlocked(cell + horizontal) && IsBlocked(cell + vertical)) return false;
+				if (isBlocked(cell + horizontal) && isBlocked(cell + vertical)) return false;
 				cell += horizontal + vertical;
 				crossed += Vector2I.One;
 			}
@@ -98,24 +115,25 @@ public partial class Grid : TileMapLayer
 				crossed.Y++;
 			}
 
-			if (cell != targetCell && IsBlocked(cell)) return false;
+			if (cell != targetCell && isBlocked(cell)) return false;
 		}
 
 		return true;
-
-		bool IsBlocked(Vector2I position)
-		{
-			var occupant = GetCombatTargetAt(position);
-			return occupant != null && occupant != target
-				&& (occupant is Building || occupant.Team != caster.Team);
-		}
 	}
 
-	public Rect2I GetDeploymentZone(UnitData.Faction team)
+	public bool IsInDeploymentZone(Vector2I cell, UnitData.Faction team)
 	{
-		int width = MapWidth / 2;
-		int x = team == UnitData.Faction.Player ? 0 : MapWidth - width;
-		return new Rect2I(x, 0, width, MapHeight);
+		if (!IsInsideBoard(cell)) return false;
+
+		const int maxLegLength = 8;
+		var board = BoardBounds;
+		// Cap the triangles on smaller boards so a neutral diagonal remains between them.
+		int neutralLimit = (board.Size.X + board.Size.Y - 2) / 2;
+		int legLength = Math.Min(maxLegLength, Math.Min(neutralLimit, Math.Min(board.Size.X, board.Size.Y)));
+		var distance = team == UnitData.Faction.Player
+			? cell - board.Position
+			: board.End - Vector2I.One - cell;
+		return distance.X + distance.Y < legLength;
 	}
 
 	internal Rect2 GetCellBounds(Rect2I cells)
@@ -174,7 +192,7 @@ public partial class Grid : TileMapLayer
 		{
 			_mainBuildingsPlaced = Buildings.PlaceMainBuildings(MainBuilding);
 			if (!_mainBuildingsPlaced)
-				GD.PushError("Не удалось разместить главные здания по краям поля.");
+				GD.PushError("Не удалось разместить главные здания по углам поля.");
 			Buildings.MainBuildingDestroyed += OnMainBuildingDestroyed;
 		}
 	}
@@ -280,7 +298,7 @@ public partial class Grid : TileMapLayer
 		var hoveredCell = CellUnderMouse();
 		if (_previewCell == hoveredCell) return;
 		if (!_ability.IsInTargetingPattern(hoveredCell, caster, ability)
-			|| !_ability.HasClearTargetLine(caster, ability, hoveredCell))
+			|| !_ability.HasClearTargetPath(caster, ability, hoveredCell))
 		{
 			ClearPreview();
 			return;
@@ -338,8 +356,9 @@ public partial class Grid : TileMapLayer
 		var message = result switch
 		{
 			DeploymentController.Result.OutsideBoard => "Целиком разместите покупку на поле",
-			DeploymentController.Result.WrongSide => "Размещение только на своей половине",
+			DeploymentController.Result.OutsideZone => "Размещение только в своей зоне",
 			DeploymentController.Result.Occupied => "Клетки должны быть свободны",
+			DeploymentController.Result.TeamLimitReached => "Достигнут лимит найма для этого юнита",
 			DeploymentController.Result.NotEnoughGold => "Недостаточно золота",
 			_ => "Не удалось разместить покупку"
 		};
@@ -450,9 +469,12 @@ public partial class Grid : TileMapLayer
 			AbilityController.AbilityResult.OnCooldown => "Способность ещё перезаряжается",
 			AbilityController.AbilityResult.Stunned => "Юнит оглушён",
 			AbilityController.AbilityResult.NotEnoughAP => "Недостаточно AP",
+			AbilityController.AbilityResult.NotEnoughGold => "Недостаточно золота",
+			AbilityController.AbilityResult.BuildingLimitReached => "Достигнут лимит стен",
 			AbilityController.AbilityResult.CellOccupied => "Клетка занята",
 			AbilityController.AbilityResult.OutOfRange => "Цель вне зоны способности",
 			AbilityController.AbilityResult.LineBlocked => "Линия до цели перекрыта",
+			AbilityController.AbilityResult.PathBlocked => "Стена перекрывает путь",
 			AbilityController.AbilityResult.TargetImmune => "Сферу можно повредить только обычной атакой",
 			AbilityController.AbilityResult.InvalidTarget => ability.Target switch
 			{

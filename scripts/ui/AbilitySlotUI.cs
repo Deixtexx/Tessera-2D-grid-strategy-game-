@@ -1,4 +1,5 @@
 using Godot;
+using System.Linq;
 
 public partial class AbilitySlotUI : Panel
 {
@@ -20,6 +21,9 @@ public partial class AbilitySlotUI : Panel
         GetNode<TextureRect>("Icon").Texture = ability.Icon;
         GetNode<Label>("Placeholder").Visible = ability.Icon == null;
         _tooltipTitle = $"{ability.AbilityName}\n{ability.APCost} AP";
+        var wall = ability.Effects.OfType<BuildWallEffect>().FirstOrDefault()?.Wall;
+        if (wall != null && wall.GoldCost > 0)
+            _tooltipTitle += $" · {wall.GoldCost} зол.";
     }
 
     public void SetCooldown(int remaining)

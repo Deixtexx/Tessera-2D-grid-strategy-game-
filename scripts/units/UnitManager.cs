@@ -1,5 +1,7 @@
 using Godot;
+using System;
 using System.Collections.Generic;
+using System.Linq;
 
 public partial class UnitManager : Node
 {
@@ -9,6 +11,7 @@ public partial class UnitManager : Node
 
 	private readonly Dictionary<Vector2I, Unit> _unitsOnGrid = new();
 
+	public event Action RosterChanged;
 
 	public override void _Ready() => TurnManager.TurnStarted += TickAbilityCooldowns;
 
@@ -35,8 +38,14 @@ public partial class UnitManager : Node
 
 	public List<Unit> GetAllUnits() => new List<Unit>(_unitsOnGrid.Values);
 
+	public bool IsTeamLimitReached(UnitData data, UnitData.Faction team) =>
+		data.MaxPerTeam > 0 && _unitsOnGrid.Values.Count(unit =>
+			unit.Team == team && unit.Data.UnitName == data.UnitName) >= data.MaxPerTeam;
+
 	public Unit SpawnUnit(UnitData data, Vector2I cell, UnitData.Faction? team = null)
 	{
+		if (IsTeamLimitReached(data, team ?? data.Team)) return null;
+
 		if (!Grid.IsInsideBoard(cell) || Grid.IsCellOccupied(cell))
 		{
 			GD.PrintErr($"Нельзя создать юнита на клетке {cell}.");
@@ -56,6 +65,7 @@ public partial class UnitManager : Node
 		unit.GuardMitigatedDamage += OnGuardMitigatedDamage;
 
 		UpdateTeamFrame(unit, TurnManager.CurrentTeam);
+		RosterChanged?.Invoke();
 		return unit;
 	}
 
@@ -79,7 +89,8 @@ public partial class UnitManager : Node
 
 	private void OnUnitDied(Unit unit)
 	{
-		_unitsOnGrid.Remove(unit.GridPosition);
+		if (_unitsOnGrid.Remove(unit.GridPosition))
+			RosterChanged?.Invoke();
 		GD.Print($"Юнит на {unit.GridPosition} умер...");
 	}
 }

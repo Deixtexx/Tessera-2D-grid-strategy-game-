@@ -6,8 +6,13 @@ public partial class BuildingData : Resource
     [Export] public string BuildingName { get; set; } = "Строение";
     [Export(PropertyHint.Range, "0,500,1,or_greater")]
     public int GoldCost { get; set; } = 75;
+    [Export(PropertyHint.Range, "0,50,1,or_greater")]
+    public int MaxPerTeam { get; set; }
     [Export(PropertyHint.Range, "1,1000,1,or_greater")]
     public int MaxHealth { get; set; } = 100;
+    [Export(PropertyHint.Range, "0,100,1")]
+    public int DamageReductionPercent { get; set; }
+    [Export] public bool CanFlyOver { get; set; }
     [Export(PropertyHint.MultilineText)]
     public string Description { get; set; } = "";
     [Export] public Texture2D Portrait { get; set; }
