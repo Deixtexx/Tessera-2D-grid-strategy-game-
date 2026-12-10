@@ -65,12 +65,13 @@ public partial class DeploymentUI : PanelContainer
             MouseDefaultCursorShape = CursorShape.PointingHand,
             TooltipText = tooltip
         };
+        button.AddThemeFontSizeOverride("font_size", 17);
         button.Pressed += select;
         container.AddChild(button);
         _offers.Add((button, price, recruit));
     }
 
-    private void RefreshOffers()
+    internal void RefreshOffers()
     {
         int blue = _turns.GetGold(UnitData.Faction.Player);
         int red = _turns.GetGold(UnitData.Faction.Enemy);
@@ -82,7 +83,7 @@ public partial class DeploymentUI : PanelContainer
         foreach (var (button, price, recruit) in _offers)
         {
             bool atLimit = recruit != null && _units.IsTeamLimitReached(recruit, team);
-            button.Disabled = price > available || atLimit;
+            button.Disabled = !Grid.CanIssueOrders || price > available || atLimit;
             if (recruit != null)
                 button.TooltipText = atLimit ? $"Лимит на команду · {recruit.MaxPerTeam}" : "";
         }

@@ -2,18 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/ui/UnitDetailsUI.cs" id="1_details"]
 [ext_resource type="PackedScene" path="res://scenes/ui/AbilitySlot.tscn" id="2_slot"]
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-bg_color = Color(0.0667, 0.051, 0.0784, 0.96)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.5961, 0.3922, 0.251, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_left = 6
-corner_radius_bottom_right = 6
+[ext_resource type="Theme" path="res://assets/sprites/ui/medieval_theme.tres" id="90_theme"]
+[ext_resource type="StyleBox" path="res://assets/sprites/ui/medieval_panel.tres" id="91_panel"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_portrait"]
 bg_color = Color(0.149, 0.117, 0.145, 1)
@@ -35,15 +25,13 @@ corner_radius_bottom_left = 2
 corner_radius_bottom_right = 2
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_health_fill"]
-bg_color = Color(0.58, 0.87, 0.55, 1)
+bg_color = Color(0.86, 0.86, 0.86, 1)
+border_width_top = 2
+border_color = Color(1, 0.98, 0.91, 1)
 corner_radius_top_left = 2
 corner_radius_top_right = 2
 corner_radius_bottom_left = 2
 corner_radius_bottom_right = 2
-
-[sub_resource type="Theme" id="Theme_details"]
-default_font_size = 16
-Label/colors/font_color = Color(1, 0.9294, 0.8, 1)
 
 [node name="UnitDetailsPanel" type="PanelContainer"]
 visible = false
@@ -56,8 +44,8 @@ offset_right = -28.0
 offset_bottom = 381.0
 grow_horizontal = 0
 mouse_filter = 2
-theme = SubResource("Theme_details")
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+theme = ExtResource("90_theme")
+theme_override_styles/panel = ExtResource("91_panel")
 script = ExtResource("1_details")
 AbilitySlotScene = ExtResource("2_slot")
 
@@ -119,6 +107,7 @@ mouse_filter = 2
 [node name="Caption" type="Label" parent="Margin/Content/Health"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.58, 0.9, 0.65, 1)
 text = "Здоровье"
 
 [node name="Value" type="Label" parent="Margin/Content/Health"]
@@ -145,6 +134,7 @@ mouse_filter = 2
 [node name="Caption" type="Label" parent="Margin/Content/Attack"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.65, 0.45, 1)
 text = "Атака"
 
 [node name="Value" type="Label" parent="Margin/Content/Attack"]
@@ -158,6 +148,7 @@ mouse_filter = 2
 [node name="Caption" type="Label" parent="Margin/Content/Movement"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.56, 0.82, 1, 1)
 text = "Движение"
 
 [node name="Value" type="Label" parent="Margin/Content/Movement"]

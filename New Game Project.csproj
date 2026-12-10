@@ -5,4 +5,7 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <RootNamespace>NewGameProject</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="server/**" />
+  </ItemGroup>
 </Project>

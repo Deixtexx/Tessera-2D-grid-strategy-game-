@@ -3,6 +3,8 @@ using Godot;
 public partial class TurnUI : Label
 {
     [Export] public TurnManager TurnManager { get; set; }
+    [Export] public Grid Grid { get; set; }
+    [Export] public ProgressBar APMeter { get; set; }
 
     public override void _Ready()
     {
@@ -20,6 +22,13 @@ public partial class TurnUI : Label
     private void UpdateText()
     {
         AddThemeColorOverride("font_color", FactionStyle.GetColor(TurnManager.CurrentTeam));
-        Text = $"Ход: {FactionStyle.GetName(TurnManager.CurrentTeam)} | AP: {TurnManager.CurrentAP}/{TurnManager.APPerTurn}";
+        var side = Grid?.IsBotTurn == true ? "Бот" : FactionStyle.GetName(TurnManager.CurrentTeam);
+        Text = $"{side}   ·   AP {TurnManager.CurrentAP}/{TurnManager.APPerTurn}";
+        if (APMeter != null)
+        {
+            APMeter.MaxValue = TurnManager.APPerTurn;
+            APMeter.Value = TurnManager.CurrentAP;
+            APMeter.Modulate = FactionStyle.GetColor(TurnManager.CurrentTeam);
+        }
     }
 }

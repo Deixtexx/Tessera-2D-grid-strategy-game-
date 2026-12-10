@@ -150,6 +150,7 @@ public partial class UnitDetailsUI : PanelContainer
         _health.Text = $"{health} / {_target.MaxHealth}";
         _healthBar.MaxValue = _target.MaxHealth;
         _healthBar.Value = health;
+        _healthBar.SelfModulate = FactionStyle.HealthColor(_target);
     }
 
     private static Texture2D GetPortrait(SpriteFrames frames) =>

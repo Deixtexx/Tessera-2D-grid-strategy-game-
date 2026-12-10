@@ -137,6 +137,7 @@ public partial class Unit : Node2D, ICombatTarget
 
         CurrentHealth = health;
         _healthBar.Value = health;
+        _healthBar.SelfModulate = FactionStyle.HealthColor(this);
         _healthBar.Visible = !IsDefeated;
         HealthChanged?.Invoke();
     }

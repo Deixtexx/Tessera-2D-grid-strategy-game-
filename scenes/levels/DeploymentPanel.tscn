@@ -10,63 +10,16 @@
 [ext_resource type="Resource" path="res://assets/data/mage.tres" id="8_mage"]
 [ext_resource type="Resource" path="res://assets/data/buildings/spell_tower.tres" id="9_tower"]
 [ext_resource type="Resource" path="res://assets/data/builder.tres" id="10_builder"]
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-bg_color = Color(0.0667, 0.051, 0.0784, 0.96)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.5961, 0.3922, 0.251, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_left = 6
-corner_radius_bottom_right = 6
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_offer"]
-content_margin_left = 12.0
-content_margin_right = 10.0
-bg_color = Color(0.149, 0.117, 0.145, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_left = 3
-corner_radius_bottom_right = 3
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hover"]
-content_margin_left = 12.0
-content_margin_right = 10.0
-bg_color = Color(0.29, 0.207, 0.182, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_left = 3
-corner_radius_bottom_right = 3
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_disabled"]
-content_margin_left = 12.0
-content_margin_right = 10.0
-bg_color = Color(0.1, 0.085, 0.11, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_left = 3
-corner_radius_bottom_right = 3
-
-[sub_resource type="Theme" id="Theme_deployment"]
-default_font_size = 16
-Button/colors/font_color = Color(1, 0.9294, 0.8, 1)
-Button/colors/font_hover_color = Color(1, 0.96, 0.86, 1)
-Button/colors/font_disabled_color = Color(0.53, 0.48, 0.5, 1)
-Button/styles/normal = SubResource("StyleBoxFlat_offer")
-Button/styles/hover = SubResource("StyleBoxFlat_hover")
-Button/styles/pressed = SubResource("StyleBoxFlat_hover")
-Button/styles/disabled = SubResource("StyleBoxFlat_disabled")
+[ext_resource type="Theme" path="res://assets/sprites/ui/medieval_theme.tres" id="90_theme"]
+[ext_resource type="StyleBox" path="res://assets/sprites/ui/medieval_panel.tres" id="91_panel"]
 
 [node name="DeploymentPanel" type="PanelContainer"]
 offset_left = 28.0
 offset_top = 102.0
 offset_right = 322.0
 offset_bottom = 548.0
-theme = SubResource("Theme_deployment")
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+theme = ExtResource("90_theme")
+theme_override_styles/panel = ExtResource("91_panel")
 script = ExtResource("1_ui")
 Recruits = Array[ExtResource("2_unit_data")]([ExtResource("4_knight"), ExtResource("5_archer"), ExtResource("6_healer"), ExtResource("7_thug"), ExtResource("8_mage"), ExtResource("10_builder")])
 Buildings = Array[ExtResource("3_building_data")]([ExtResource("9_tower")])

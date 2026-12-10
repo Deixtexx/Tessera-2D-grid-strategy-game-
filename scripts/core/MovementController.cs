@@ -6,7 +6,7 @@ public class MovementController
 {
     public enum MoveResult { Success, NotEnoughAP, Unreachable, CellOccupied, Stunned }
 
-    private static readonly Vector2I[] Directions =
+    internal static readonly Vector2I[] NeighborOffsets =
     {
         Vector2I.Up, Vector2I.Down, Vector2I.Left, Vector2I.Right
     };
@@ -22,7 +22,6 @@ public class MovementController
 
     public Dictionary<Vector2I, int> GetReachableCosts(Unit unit)
     {
-        bool flying = unit.Data.Movement == UnitData.MovementType.Flying;
         Vector2I start = unit.GridPosition;
         var costs = new Dictionary<Vector2I, int> { [start] = 0 };
         var queue = new PriorityQueue<Vector2I, int>();
@@ -32,11 +31,10 @@ public class MovementController
         {
             if (currentCost != costs[current]) continue;
 
-            foreach (var direction in Directions)
+            foreach (var direction in NeighborOffsets)
             {
                 var next = current + direction;
-                if (!_grid.IsInsideBoard(next)) continue;
-                if (_grid.IsCellOccupied(next) && !(flying && _grid.IsFlyoverBarrier(next))) continue;
+                if (!CanTraverse(unit, next)) continue;
 
                 int stepCost = GetMoveCost(next, unit.Data.Movement) * unit.Data.MoveAPCostPerCell;
                 if (stepCost < 0) continue;
@@ -50,13 +48,17 @@ public class MovementController
         }
 
         costs.Remove(start);
-        if (flying)
+        if (unit.Data.Movement == UnitData.MovementType.Flying)
         {
             foreach (var barrier in costs.Keys.Where(_grid.IsFlyoverBarrier).ToArray())
                 costs.Remove(barrier);
         }
         return costs;
     }
+
+    internal bool CanTraverse(Unit unit, Vector2I cell) =>
+        _grid.IsInsideBoard(cell) && (!_grid.IsCellOccupied(cell)
+            || unit.Data.Movement == UnitData.MovementType.Flying && _grid.IsFlyoverBarrier(cell));
 
     public MoveResult TryMove(Unit unit, Vector2I targetCell, IReadOnlyDictionary<Vector2I, int> costs)
     {

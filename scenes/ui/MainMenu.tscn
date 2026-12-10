@@ -1,0 +1,81 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/MainMenu.cs" id="1_menu"]
+[ext_resource type="Theme" path="res://assets/sprites/ui/medieval_theme.tres" id="2_theme"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/fortress_menu.png" id="3_background"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/settings_gear.png" id="4_gear"]
+[ext_resource type="PackedScene" path="res://scenes/levels/DeploymentPanel.tscn" id="5_catalogue"]
+
+[node name="MainMenu" type="Control"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_menu")
+Gear = ExtResource("4_gear")
+Catalogue = ExtResource("5_catalogue")
+
+[node name="Background" type="TextureRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture_filter = 1
+texture = ExtResource("3_background")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Veil" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.055, 0.035, 0.07, 0.28)
+
+[node name="Center" type="CenterContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Stack" type="VBoxContainer" parent="Center"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 22
+
+[node name="Title" type="Label" parent="Center/Stack"]
+layout_mode = 2
+text = "T E S S E R A"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 82
+theme_override_constants/outline_size = 9
+theme_override_colors/font_outline_color = Color(0.11, 0.07, 0.11, 1)
+theme_override_colors/font_color = Color(1, 0.81, 0.5, 1)
+
+[node name="Card" type="PanelContainer" parent="Center/Stack"]
+layout_mode = 2
+custom_minimum_size = Vector2(446, 0)
+
+[node name="Margin" type="MarginContainer" parent="Center/Stack/Card"]
+layout_mode = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 25
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 25
+
+[node name="Content" type="VBoxContainer" parent="Center/Stack/Card/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Settings" type="Button" parent="."]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -103.0
+offset_top = 34.0
+offset_right = -34.0
+offset_bottom = 103.0
+icon_alignment = 1
+tooltip_text = "Настройки"

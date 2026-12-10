@@ -64,17 +64,40 @@ public class AbilityController
 
     public async Task<AbilityResult> TryUseAbility(Unit caster, AbilityData ability, Vector2I targetCell)
     {
+        var check = CheckUse(caster, ability, targetCell, out var target, out var dash);
+        if (check != AbilityResult.Success) return check;
+        if (!_turnManager.TrySpendAP(ability.APCost))
+            return AbilityResult.NotEnoughAP;
+
+        caster.StartAbilityCooldown(ability);
+        caster.FaceCell(targetCell);
+        Task<bool> resolution = Task.FromResult(false);
+        bool completed = await caster.PlayActionAnimationAsync(ability.CastAnimation, ability.ImpactFrame,
+            () => resolution = ResolveAbilityAsync(caster, target, ability, targetCell, dash));
+
+        bool resolved = await resolution;
+        return completed && resolved ? AbilityResult.Success : AbilityResult.Interrupted;
+    }
+
+    public bool CanUse(Unit caster, AbilityData ability, Vector2I cell) =>
+        CheckUse(caster, ability, cell, out _, out _) == AbilityResult.Success;
+
+    private AbilityResult CheckUse(Unit caster, AbilityData ability, Vector2I targetCell,
+        out ICombatTarget target, out DashEffect dash)
+    {
+        target = null;
+        dash = null;
         if (caster == null || ability == null) return AbilityResult.NoAbility;
         if (caster.IsStunned()) return AbilityResult.Stunned;
         if (caster.GetRemainingCooldown(ability) > 0) return AbilityResult.OnCooldown;
         if (!IsInTargetingPattern(targetCell, caster, ability)) return AbilityResult.OutOfRange;
 
-        var target = _grid.GetCombatTargetAt(targetCell);
+        target = _grid.GetCombatTargetAt(targetCell);
         if (!IsValidTarget(caster, target, ability.Target, targetCell))
             return AbilityResult.InvalidTarget;
         if (ability.Target == AbilityTargetType.Enemy && !target.CanReceiveDamage(DamageSource.Ability))
             return AbilityResult.TargetImmune;
-        var dash = ability.Effects.OfType<DashEffect>().FirstOrDefault();
+        dash = ability.Effects.OfType<DashEffect>().FirstOrDefault();
         var path = CheckTargetPath(caster, targetCell, HasAreaEffect(ability), dash != null);
         if (path != AbilityResult.Success) return path;
         if (dash != null && _grid.IsCellOccupied(targetCell))
@@ -89,17 +112,7 @@ public class AbilityController
             if (_turnManager.GetGold(caster.Team) < wall.GoldCost) return AbilityResult.NotEnoughGold;
         }
 
-        if (!_turnManager.TrySpendAP(ability.APCost))
-            return AbilityResult.NotEnoughAP;
-
-        caster.StartAbilityCooldown(ability);
-        caster.FaceCell(targetCell);
-        Task<bool> resolution = Task.FromResult(false);
-        bool completed = await caster.PlayActionAnimationAsync(ability.CastAnimation, ability.ImpactFrame,
-            () => resolution = ResolveAbilityAsync(caster, target, ability, targetCell, dash));
-
-        bool resolved = await resolution;
-        return completed && resolved ? AbilityResult.Success : AbilityResult.Interrupted;
+        return _turnManager.CurrentAP >= ability.APCost ? AbilityResult.Success : AbilityResult.NotEnoughAP;
     }
 
     private bool IsValidTarget(Unit caster, ICombatTarget target, AbilityTargetType targetType, Vector2I cell) => targetType switch

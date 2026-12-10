@@ -127,7 +127,7 @@ public partial class Building : Node2D, ICombatTarget
         DrawRect(track, new Color("#241825"));
         var fill = track.Grow(-1f);
         fill.Size = new Vector2(fill.Size.X * CurrentHealth / MaxHealth, fill.Size.Y);
-        DrawRect(fill, teamColor);
+        DrawRect(fill, FactionStyle.HealthColor(this));
     }
 
     private void OnHitFinished()
