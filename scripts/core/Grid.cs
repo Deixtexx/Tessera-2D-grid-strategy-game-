@@ -61,6 +61,7 @@ public partial class Grid : TileMapLayer
 		&& (!OnlineEnabled || _online?.Started == true && _online.LocalTeam == TurnManager.CurrentTeam);
 	public bool CanIssueOrders => CanTakeLocalTurn && !_busy && _online?.IsBusy != true;
 	internal bool BattleEnded => _battleEnded;
+	internal bool IsMatchAuthority { get; set; }
 
 	private Unit ControllableUnit => CanTakeLocalTurn && CanControl(_selection.SelectedUnit)
 		? _selection.SelectedUnit : null;
@@ -85,14 +86,18 @@ public partial class Grid : TileMapLayer
 	internal bool HasClearTargetLine(Unit caster, Vector2I targetCell) =>
 		HasClearTargetLine(caster, caster.GridPosition, targetCell);
 
-	internal bool HasClearTargetLine(Unit caster, Vector2I origin, Vector2I targetCell)
+	internal bool HasClearTargetLine(Unit caster, Vector2I origin, Vector2I targetCell) =>
+		HasClearTargetLine(caster, origin, targetCell, GetCombatTargetAt);
+
+	internal bool HasClearTargetLine(Unit caster, Vector2I origin, Vector2I targetCell,
+		Func<Vector2I, ICombatTarget> occupantAt)
 	{
-		var target = GetCombatTargetAt(targetCell);
+		var target = occupantAt(targetCell);
 		return TraceClearLine(origin, targetCell, IsBlocked);
 
 		bool IsBlocked(Vector2I position)
 		{
-			var occupant = GetCombatTargetAt(position);
+			var occupant = occupantAt(position);
 			return occupant != null && occupant != target
 				&& (occupant is Building || occupant.Team != caster.Team);
 		}
@@ -102,7 +107,7 @@ public partial class Grid : TileMapLayer
 		unit.Data.Movement == UnitData.MovementType.Flying
 		|| TraceClearLine(unit.GridPosition, targetCell, IsFlyoverBarrier);
 
-	private static bool TraceClearLine(Vector2I cell, Vector2I targetCell, Func<Vector2I, bool> isBlocked)
+	internal static bool TraceClearLine(Vector2I cell, Vector2I targetCell, Func<Vector2I, bool> isBlocked)
 	{
 		var delta = targetCell - cell;
 		var distance = delta.Abs();
@@ -205,7 +210,7 @@ public partial class Grid : TileMapLayer
 		_turn = new TurnController(UnitManager, TurnManager);
 		Buildings = new BuildingManager(this);
 		_deployment = new DeploymentController(this);
-		if (OnlineEnabled)
+		if (OnlineEnabled && !IsMatchAuthority)
 			_online = GetNode<OnlineSession>("/root/OnlineSession");
 		if (EndTurnButton != null) EndTurnButton.Pressed += RequestEndTurn;
 		if (MenuButton != null) MenuButton.Pressed += ReturnToMenu;
@@ -220,7 +225,16 @@ public partial class Grid : TileMapLayer
 			Buildings.MainBuildingDestroyed += OnMainBuildingDestroyed;
 		}
 
-		if (OnlineEnabled) Callable.From(AttachOnline).CallDeferred();
+		if (IsMatchAuthority)
+		{
+			SetProcess(false);
+			SetProcessUnhandledInput(false);
+		}
+		else
+		{
+			GameAudio.PlayMusic(GameAudio.Music.Battle);
+			if (OnlineEnabled) Callable.From(AttachOnline).CallDeferred();
+		}
 	}
 
 	private void AttachOnline()
@@ -683,6 +697,13 @@ public partial class Grid : TileMapLayer
 		UnitData.Faction? winner = blueAlive ? UnitData.Faction.Player
 			: redAlive ? UnitData.Faction.Enemy : null;
 		BattleResult?.ShowResult(winner);
+		if (!IsMatchAuthority)
+		{
+			GameAudio.PlayMusic(GameAudio.Music.None);
+			var localSide = _online?.LocalTeam ?? (BotEnabled ? UnitData.Faction.Player : winner);
+			if (winner.HasValue)
+				GameAudio.Play(winner == localSide ? GameAudio.Effect.Victory : GameAudio.Effect.Defeat);
+		}
 	}
 
 	private void OnSelectionChanged()

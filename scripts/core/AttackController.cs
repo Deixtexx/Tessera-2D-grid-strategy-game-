@@ -57,6 +57,12 @@ public class AttackController
         if (!_turnManager.TrySpendAP(attacker.Data.AttackAPCost))
             return AttackResult.NotEnoughAP;
 
+        if (_grid.IsMatchAuthority)
+        {
+            ApplyHit();
+            return AttackResult.Success;
+        }
+
         attacker.FaceCell(attackCell.Value);
         bool hasImpactFrame = attacker.Data.AttackImpactFrame >= 0;
         if (!await attacker.PlayAttackAnimationAsync(hasImpactFrame ? ApplyHit : null))
@@ -67,6 +73,16 @@ public class AttackController
 
         void ApplyHit()
         {
+            if (!_grid.IsMatchAuthority)
+            {
+                var sounds = attacker.Data.AttackSounds;
+                sounds?.OnEffectStart();
+                if (target is not Building { IsMainBuilding: true })
+                {
+                    if (sounds?.Impact != null) sounds.PlayImpact();
+                    else GameAudio.Play(GameAudio.Effect.Hit);
+                }
+            }
             int damageDealt = target.TakeDamage(attacker.Data.AttackDamage, DamageSource.BasicAttack);
             attacker.NotifyDamageDealt(target, damageDealt);
         }

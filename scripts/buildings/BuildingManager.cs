@@ -18,12 +18,11 @@ public class BuildingManager
 
     public Building GetBuildingAt(Vector2I cell) => _buildingsByCell.GetValueOrDefault(cell);
     public Building GetMainBuilding(UnitData.Faction team) => _mainBuildings.GetValueOrDefault(team);
+    internal IEnumerable<Building> GetPlacedBuildings() => _buildingsByCell.Values.Distinct();
 
     internal bool IsTeamLimitReached(BuildingData data, UnitData.Faction team) =>
-        data.MaxPerTeam > 0 && _buildingsByCell.Values
-            .Where(building => building.Team == team && building.Data == data)
-            .Distinct()
-            .Count() >= data.MaxPerTeam;
+        data.MaxPerTeam > 0 && GetPlacedBuildings()
+            .Count(building => building.Team == team && building.Data == data) >= data.MaxPerTeam;
 
     internal bool PlaceMainBuildings(BuildingData data)
     {
@@ -74,6 +73,7 @@ public class BuildingManager
         };
         building.TreeExited += ReleaseCells;
         if (playConstruction) building.PlayConstruction();
+        else if (!isMainBuilding) GameAudio.Play(GameAudio.Effect.BuildingPlace);
         return true;
 
         void ReleaseCells()

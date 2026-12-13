@@ -6,6 +6,8 @@
 [ext_resource type="Script" uid="uid://0smjunuakerp" path="res://scripts/abilities/SplashDamageEffect.cs" id="2_c0yhs"]
 [ext_resource type="SpriteFrames" uid="uid://ce1m0i0ofglqv" path="res://assets/sprites/effects/fireball_frames.tres" id="3_vfx"]
 
+[ext_resource type="Resource" path="res://assets/audio/profiles/fireball.tres" id="90_audio"]
+
 [sub_resource type="Resource" id="Resource_c0yhs"]
 script = ExtResource("2_c0yhs")
 Damage = 40
@@ -13,6 +15,7 @@ metadata/_custom_type_script = "uid://0smjunuakerp"
 
 [resource]
 script = ExtResource("2_a8xq1")
+Sounds = ExtResource("90_audio")
 AbilityName = "Fireball"
 Icon = ExtResource("1_icon")
 APCost = 4

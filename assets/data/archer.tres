@@ -7,8 +7,11 @@
 [ext_resource type="Resource" uid="uid://cmtyqu62buuhw" path="res://assets/data/passives/armor_pierce.tres" id="4_xx0hj"]
 [ext_resource type="SpriteFrames" uid="uid://46jkfq37p315" path="res://assets/sprites/units/archer_frames.tres" id="5_xx0hj"]
 
+[ext_resource type="Resource" path="res://assets/audio/profiles/archer_attack.tres" id="90_audio"]
+
 [resource]
 script = ExtResource("1_k6yal")
+AttackSounds = ExtResource("90_audio")
 UnitName = "Archer"
 RecruitName = "Лучница"
 GoldCost = 40

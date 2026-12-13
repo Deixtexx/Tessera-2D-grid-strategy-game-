@@ -46,13 +46,17 @@ public partial class TurnManager : Node
             if (!placed) _gold[teamIndex] += price;
         }
 
-        if (placed) TurnChanged?.Invoke();
+        if (placed)
+        {
+            if (price > 0) GameAudio.Play(GameAudio.Effect.Purchase);
+            TurnChanged?.Invoke();
+        }
         return placed;
     }
 
     public bool TrySpendAP(int cost)
     {
-        if (CurrentAP < cost) return false;
+        if (cost < 0 || CurrentAP < cost) return false;
 
         CurrentAP -= cost;
         GD.Print($"AP ({CurrentTeam}): {CurrentAP}/{APPerTurn}");

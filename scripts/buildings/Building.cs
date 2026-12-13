@@ -67,6 +67,8 @@ public partial class Building : Node2D, ICombatTarget
         CurrentHealth -= dealt;
         QueueRedraw();
         HealthChanged?.Invoke();
+        if (IsMainBuilding)
+            GameAudio.Play(CurrentHealth == 0 ? GameAudio.Effect.SphereBreak : GameAudio.Effect.GlassHit);
 
         if (_hit != null)
         {
@@ -95,7 +97,11 @@ public partial class Building : Node2D, ICombatTarget
 
     internal void PlayConstruction()
     {
-        if (_visual == null) return;
+        if (_visual == null)
+        {
+            GameAudio.Play(GameAudio.Effect.BuildingPlace);
+            return;
+        }
 
         var restingPosition = _visual.Position;
         var fullScale = _visual.Scale;
@@ -105,6 +111,7 @@ public partial class Building : Node2D, ICombatTarget
         var raise = CreateTween().SetParallel().SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
         raise.TweenProperty(_visual, "position", restingPosition, 0.21);
         raise.TweenProperty(_visual, "scale", fullScale, 0.21);
+        raise.Finished += () => GameAudio.Play(GameAudio.Effect.BuildingPlace);
     }
 
     public void SetSelected(bool selected)

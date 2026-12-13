@@ -6,6 +6,8 @@
 [ext_resource type="Script" uid="uid://cncft5siw8hs8" path="res://scripts/abilities/StatusEffect.cs" id="3_status"]
 [ext_resource type="SpriteFrames" uid="uid://kqn1q3jls8ak" path="res://assets/sprites/effects/knight_guard_frames.tres" id="4_vfx"]
 
+[ext_resource type="Resource" path="res://assets/audio/profiles/shield.tres" id="90_audio"]
+
 [sub_resource type="Resource" id="Resource_guard"]
 script = ExtResource("3_status")
 Status = 3
@@ -13,6 +15,7 @@ Power = 50
 
 [resource]
 script = ExtResource("1_ability")
+Sounds = ExtResource("90_audio")
 AbilityName = "Raise Shield"
 Icon = ExtResource("1_icon")
 CooldownTurns = 2

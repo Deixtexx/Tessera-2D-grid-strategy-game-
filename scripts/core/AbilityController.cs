@@ -57,7 +57,7 @@ public class AbilityController
     public IEnumerable<Vector2I> GetPreviewCells(Vector2I hoveredCell, AbilityData ability) =>
         _grid.GetCellsInPattern(hoveredCell, GetEffectOffsets(ability));
 
-    private static bool HasAreaEffect(AbilityData ability) => GetEffectOffsets(ability).Skip(1).Any();
+    internal static bool HasAreaEffect(AbilityData ability) => GetEffectOffsets(ability).Skip(1).Any();
 
     private static IEnumerable<Vector2I> GetEffectOffsets(AbilityData ability) =>
         ability.Effects.SelectMany(effect => effect.GetEffectOffsets()).Distinct();
@@ -70,10 +70,18 @@ public class AbilityController
             return AbilityResult.NotEnoughAP;
 
         caster.StartAbilityCooldown(ability);
+        if (_grid.IsMatchAuthority)
+        {
+            if (dash != null) caster.MoveTo(targetCell, _grid.CellCenterGlobal(targetCell));
+            ApplyEffects(caster, target, ability, targetCell);
+            return AbilityResult.Success;
+        }
+
         caster.FaceCell(targetCell);
         Task<bool> resolution = Task.FromResult(false);
         bool completed = await caster.PlayActionAnimationAsync(ability.CastAnimation, ability.ImpactFrame,
-            () => resolution = ResolveAbilityAsync(caster, target, ability, targetCell, dash));
+            () => resolution = ResolveAbilityAsync(caster, target, ability, targetCell, dash),
+            ability.Sounds?.CreateFrameCues());
 
         bool resolved = await resolution;
         return completed && resolved ? AbilityResult.Success : AbilityResult.Interrupted;
@@ -129,16 +137,22 @@ public class AbilityController
     private async Task<bool> ResolveAbilityAsync(Unit caster, ICombatTarget target, AbilityData ability,
         Vector2I targetCell, DashEffect dash)
     {
+        ability.Sounds?.OnEffectStart();
         Vector2 destination = _grid.CellCenterGlobal(targetCell);
         if (dash != null && !await dash.MoveCasterAsync(caster, targetCell, destination))
             return false;
 
         if (ability.VfxFrames != null)
-            return await AbilityVfx.PlayAsync(_grid, ability, caster.GlobalPosition, destination,
-                () => ApplyEffects(caster, target, ability, targetCell));
+            return await AbilityVfx.PlayAsync(_grid, ability, caster.GlobalPosition, destination, ResolveImpact);
 
-        ApplyEffects(caster, target, ability, targetCell);
+        ResolveImpact();
         return true;
+
+        void ResolveImpact()
+        {
+            ability.Sounds?.PlayImpact();
+            ApplyEffects(caster, target, ability, targetCell);
+        }
     }
 
     private void ApplyEffects(Unit caster, ICombatTarget target, AbilityData ability, Vector2I targetCell)

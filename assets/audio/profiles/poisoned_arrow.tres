@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ActionSounds" format=3]
+
+[ext_resource type="Script" path="res://scripts/audio/ActionSounds.cs" id="1_script"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/bow_loading.wav" id="cue_preparation"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/bow_shot.wav" id="cue_launch"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/arrow_flight_short.wav" id="cue_travel"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/poison_arrow.wav" id="cue_impact"]
+
+[resource]
+script = ExtResource("1_script")
+Preparation = ExtResource("cue_preparation")
+Launch = ExtResource("cue_launch")
+LaunchFrame = 3
+Travel = ExtResource("cue_travel")
+Impact = ExtResource("cue_impact")
+ImpactStart = 0.29

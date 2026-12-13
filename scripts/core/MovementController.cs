@@ -36,7 +36,7 @@ public class MovementController
                 var next = current + direction;
                 if (!CanTraverse(unit, next)) continue;
 
-                int stepCost = GetMoveCost(next, unit.Data.Movement) * unit.Data.MoveAPCostPerCell;
+                int stepCost = GetStepCost(unit.Data, next);
                 if (stepCost < 0) continue;
 
                 int newCost = currentCost + stepCost;
@@ -69,10 +69,15 @@ public class MovementController
         if (!_turnManager.TrySpendAP(apCost)) return MoveResult.NotEnoughAP;
 
         unit.MoveTo(targetCell, _grid.CellCenterGlobal(targetCell));
+        if (!_grid.IsMatchAuthority)
+            GameAudio.Play(unit.Data.Movement == UnitData.MovementType.Flying
+                ? GameAudio.Effect.Glide : GameAudio.Effect.Move);
         return MoveResult.Success;
     }
 
-    private int GetMoveCost(Vector2I cell, UnitData.MovementType movement)
+    internal int GetStepCost(UnitData unit, Vector2I cell) => GetTileCost(cell, unit.Movement) * unit.MoveAPCostPerCell;
+
+    private int GetTileCost(Vector2I cell, UnitData.MovementType movement)
     {
         if (movement == UnitData.MovementType.Flying) return 1;
         var tileData = _grid.GetCellTileData(cell);

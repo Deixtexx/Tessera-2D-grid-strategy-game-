@@ -2,6 +2,7 @@ using Godot;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
 using System.Threading.Tasks;
 
 public partial class Unit : Node2D, ICombatTarget
@@ -93,22 +94,17 @@ public partial class Unit : Node2D, ICombatTarget
     {
         if (!CanReceiveDamage(source)) return 0;
 
-        int finalDamage = damage;
-        foreach (var passive in Data.Passives)
-            finalDamage = passive.ModifyIncomingDamage(finalDamage, this);
-
-        int damageBeforeGuard = finalDamage;
-        var guard = _statuses.Find(s => s.Type == StatusEffect.StatusType.Guard);
-        if (guard != null && finalDamage > 0)
-        {
-            int reduction = Mathf.Clamp(guard.Power, 0, 100);
-            finalDamage = Mathf.CeilToInt(finalDamage * (100 - reduction) / 100f);
-        }
+        int finalDamage = EstimateIncomingDamage(damage, out int damageBeforeGuard);
 
         SetHealth(CurrentHealth - finalDamage);
         GD.Print($"{Data.UnitName}: -{finalDamage} HP, осталось {CurrentHealth}/{Data.MaxHealth}");
         if (finalDamage < damageBeforeGuard)
+        {
+            GameAudio.Play(GameAudio.Effect.ShieldBlock);
             GuardMitigatedDamage?.Invoke(damageBeforeGuard, finalDamage);
+        }
+        else if (finalDamage > 0)
+            GameAudio.Play(GameAudio.Effect.Hurt);
 
         if (IsDefeated)
         {
@@ -122,6 +118,31 @@ public partial class Unit : Node2D, ICombatTarget
 
         return finalDamage; // возвращаем фактический урон
     }
+
+    internal int EstimateIncomingDamage(int damage) => EstimateIncomingDamage(damage, out _);
+
+    private int EstimateIncomingDamage(int damage, out int damageBeforeGuard) =>
+        EstimateIncomingDamage(damage, StatusPower(StatusEffect.StatusType.Guard), out damageBeforeGuard);
+
+    internal int EstimateIncomingDamage(int damage, int guardPower) =>
+        EstimateIncomingDamage(damage, guardPower, out _);
+
+    private int EstimateIncomingDamage(int damage, int guardPower, out int damageBeforeGuard)
+    {
+        foreach (var passive in Data.Passives)
+            damage = passive.ModifyIncomingDamage(damage, this);
+
+        damageBeforeGuard = damage;
+        if (guardPower <= 0 || damage <= 0) return damage;
+        int reduction = Mathf.Clamp(guardPower, 0, 100);
+        return Mathf.CeilToInt(damage * (100 - reduction) / 100f);
+    }
+
+    internal int StatusTurns(StatusEffect.StatusType type) =>
+        _statuses.Find(status => status.Type == type)?.RemainingTurns ?? 0;
+
+    internal int StatusPower(StatusEffect.StatusType type) =>
+        _statuses.Find(status => status.Type == type)?.Power ?? 0;
 
     public void Heal(int amount)
     {
@@ -217,6 +238,26 @@ public partial class Unit : Node2D, ICombatTarget
 
     public int GetRemainingCooldown(AbilityData ability) => _abilityCooldowns.GetValueOrDefault(ability);
 
+    internal void WriteMatchState(BinaryWriter writer)
+    {
+        writer.Write(Data.ResourcePath);
+        writer.Write((int)Team);
+        writer.Write(GridPosition.X);
+        writer.Write(GridPosition.Y);
+        writer.Write(CurrentHealth);
+        writer.Write(Data.Abilities.Count);
+        foreach (var ability in Data.Abilities)
+            writer.Write(GetRemainingCooldown(ability));
+
+        writer.Write(_statuses.Count);
+        foreach (var status in _statuses)
+        {
+            writer.Write((int)status.Type);
+            writer.Write(status.RemainingTurns);
+            writer.Write(status.Power);
+        }
+    }
+
     internal void StartAbilityCooldown(AbilityData ability)
     {
         if (ability.CooldownTurns <= 0) return;
@@ -279,6 +320,7 @@ public partial class Unit : Node2D, ICombatTarget
     {
         _landingDust.Show();
         _landingDust.Play("impact");
+        GameAudio.Play(GameAudio.Effect.UnitPlace);
     }
 
     private void PlayIdleAnimation()
@@ -337,14 +379,16 @@ public partial class Unit : Node2D, ICombatTarget
     }
 
     public Task<bool> PlayAttackAnimationAsync(Action onImpact = null) =>
-        PlayActionAnimationAsync("attack", Data.AttackImpactFrame, onImpact);
+        PlayActionAnimationAsync("attack", Data.AttackImpactFrame, onImpact, Data.AttackSounds?.CreateFrameCues());
 
-    public async Task<bool> PlayActionAnimationAsync(string animation, int impactFrame = 0, Action onImpact = null)
+    public async Task<bool> PlayActionAnimationAsync(string animation, int impactFrame = 0, Action onImpact = null,
+        Action<int> onFrame = null)
     {
         if (IsDefeated) return false;
 
         if (string.IsNullOrWhiteSpace(animation))
         {
+            onFrame?.Invoke(int.MaxValue);
             onImpact?.Invoke();
             return true;
         }
@@ -352,6 +396,7 @@ public partial class Unit : Node2D, ICombatTarget
         if (!CanPlayAnimation(animation))
         {
             GD.PushWarning($"{Data.UnitName}: анимация «{animation}» недоступна.");
+            onFrame?.Invoke(int.MaxValue);
             onImpact?.Invoke();
             return true;
         }
@@ -374,12 +419,15 @@ public partial class Unit : Node2D, ICombatTarget
 
         void OnFrameChanged()
         {
-            if (_anim.Animation == animation && _anim.Frame >= frame)
+            if (_anim.Animation != animation) return;
+            onFrame?.Invoke(_anim.Frame);
+            if (_anim.Frame >= frame)
                 ApplyImpact();
         }
 
         void OnPlaybackEnded()
         {
+            onFrame?.Invoke(_anim.SpriteFrames.GetFrameCount(animation) - 1);
             ApplyImpact();
             completed.TrySetResult(true);
         }

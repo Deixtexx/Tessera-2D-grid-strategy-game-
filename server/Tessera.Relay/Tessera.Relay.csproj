@@ -5,5 +5,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../scripts/online/RoomProtocol.cs" Link="RoomProtocol.cs" />
+    <Compile Include="../../scripts/online/AuthorityProtocol.cs" Link="AuthorityProtocol.cs" />
   </ItemGroup>
 </Project>

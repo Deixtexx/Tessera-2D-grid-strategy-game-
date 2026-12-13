@@ -6,8 +6,11 @@
 [ext_resource type="Script" uid="uid://cj2vuqwudqbpn" path="res://scripts/passives/PassiveAbility.cs" id="3_fq214"]
 [ext_resource type="Script" uid="uid://dhsco7ypwxx4s" path="res://scripts/abilities/AbilityData.cs" id="4_ability"]
 
+[ext_resource type="Resource" path="res://assets/audio/profiles/builder_attack.tres" id="90_audio"]
+
 [resource]
 script = ExtResource("1_data")
+AttackSounds = ExtResource("90_audio")
 UnitName = "Builder"
 RecruitName = "Строитель"
 MaxPerTeam = 1

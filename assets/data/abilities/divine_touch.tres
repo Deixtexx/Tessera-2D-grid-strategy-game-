@@ -6,6 +6,8 @@
 [ext_resource type="Script" uid="uid://dhsco7ypwxx4s" path="res://scripts/abilities/AbilityData.cs" id="2_df4qg"]
 [ext_resource type="SpriteFrames" uid="uid://celqgcuqn0h21" path="res://assets/sprites/effects/blessing_frames.tres" id="3_blessing"]
 
+[ext_resource type="Resource" path="res://assets/audio/profiles/blessing.tres" id="90_audio"]
+
 [sub_resource type="Resource" id="Resource_23b60"]
 script = ExtResource("2_23b60")
 HealAmount = 40
@@ -13,6 +15,7 @@ metadata/_custom_type_script = "uid://j2lkoesm7jyf"
 
 [resource]
 script = ExtResource("2_df4qg")
+Sounds = ExtResource("90_audio")
 AbilityName = "Blessing"
 Icon = ExtResource("1_icon")
 APCost = 3
