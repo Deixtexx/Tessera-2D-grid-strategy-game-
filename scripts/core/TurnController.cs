@@ -14,7 +14,7 @@ public class TurnController
         _turnManager = turnManager;
     }
 
-    public bool TryEndTurn()
+    public bool ConfirmEndTurn()
     {
         ulong now = Time.GetTicksMsec();
         bool confirmed = _endTurnRequestedAt.HasValue
@@ -27,6 +27,12 @@ public class TurnController
         }
 
         CancelPending();
+        return true;
+    }
+
+    internal void EndTurn()
+    {
+        CancelPending();
         var startingTeam = _turnManager.NextTeam;
         foreach (var unit in _unitManager.GetAllUnits())
         {
@@ -36,7 +42,6 @@ public class TurnController
 
         _turnManager.EndTurn();
         _unitManager.UpdateTeamFrames(startingTeam);
-        return true;
     }
 
     public void CancelPending() => _endTurnRequestedAt = null;

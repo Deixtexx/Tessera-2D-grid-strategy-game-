@@ -1,5 +1,6 @@
 using Godot;
 using System.Linq;
+using Tessera.Online;
 
 public class DeploymentController
 {
@@ -18,8 +19,6 @@ public class DeploymentController
     }
 
     public bool IsActive => _unit != null || _building != null;
-
-    private int GoldCost => _building?.GoldCost ?? _unit.GoldCost;
 
     public void Select(UnitData unit)
     {
@@ -44,25 +43,37 @@ public class DeploymentController
     {
         var footprint = GetFootprint(mouseLocal);
         var team = _grid.TurnManager.CurrentTeam;
-        _preview.ShowPlacement(footprint, team, Evaluate(footprint, team) == Result.Success);
+        _preview.ShowPlacement(footprint, team, Evaluate(footprint, team, _unit, _building) == Result.Success);
     }
 
-    public Result TryPlace(Vector2 mouseLocal)
+    internal MatchAction GetPlacementAction(Vector2 mouseLocal)
+    {
+        var cell = GetFootprint(mouseLocal).Position;
+        return _building != null
+            ? new MatchAction(ActionKind.Construct, cell.X, cell.Y, Slot: _grid.Shop.Buildings.IndexOf(_building))
+            : new MatchAction(ActionKind.Recruit, cell.X, cell.Y, Slot: _grid.Shop.Recruits.IndexOf(_unit));
+    }
+
+    public Result TryRecruit(UnitData unit, Vector2I cell) => TryPlace(new Rect2I(cell, Vector2I.One), unit, null);
+
+    internal Result TryConstruct(BuildingData building, Vector2I cell) =>
+        TryPlace(new Rect2I(cell, building.GetFootprintSize()), null, building);
+
+    private Result TryPlace(Rect2I footprint, UnitData unit, BuildingData building)
     {
         var team = _grid.TurnManager.CurrentTeam;
-        var footprint = GetFootprint(mouseLocal);
-        var result = Evaluate(footprint, team);
+        var result = Evaluate(footprint, team, unit, building);
         if (result != Result.Success) return result;
 
-        bool placed = _grid.TurnManager.TryPurchase(GoldCost, () => _building != null
-            ? _grid.Buildings.TryPlace(_building, team, footprint.Position)
-            : DeployUnit(footprint.Position, team));
+        bool placed = _grid.TurnManager.TryPurchase(building?.GoldCost ?? unit.GoldCost, () => building != null
+            ? _grid.Buildings.TryPlace(building, team, footprint.Position)
+            : DeployUnit(unit, footprint.Position, team));
         return placed ? Result.Success : Result.Failed;
     }
 
-    private bool DeployUnit(Vector2I cell, UnitData.Faction team)
+    private bool DeployUnit(UnitData data, Vector2I cell, UnitData.Faction team)
     {
-        var unit = _grid.UnitManager.SpawnUnit(_unit, cell, team);
+        var unit = _grid.UnitManager.SpawnUnit(data, cell, team);
         if (unit == null) return false;
 
         unit.PlayDeploymentAnimation();
@@ -77,15 +88,15 @@ public class DeploymentController
         return new Rect2I(_grid.LocalToMap(mouseLocal - offset), size);
     }
 
-    private Result Evaluate(Rect2I footprint, UnitData.Faction team)
+    private Result Evaluate(Rect2I footprint, UnitData.Faction team, UnitData unit, BuildingData building)
     {
         if (!_grid.BoardBounds.Encloses(footprint)) return Result.OutsideBoard;
 
         var cells = Grid.GetCellsInArea(footprint);
         if (cells.Any(cell => !_grid.IsInDeploymentZone(cell, team))) return Result.OutsideZone;
         if (cells.Any(_grid.IsCellOccupied)) return Result.Occupied;
-        if (_unit != null && _grid.UnitManager.IsTeamLimitReached(_unit, team)) return Result.TeamLimitReached;
+        if (unit != null && _grid.UnitManager.IsTeamLimitReached(unit, team)) return Result.TeamLimitReached;
 
-        return _grid.TurnManager.GetGold(team) >= GoldCost ? Result.Success : Result.NotEnoughGold;
+        return _grid.TurnManager.GetGold(team) >= (building?.GoldCost ?? unit.GoldCost) ? Result.Success : Result.NotEnoughGold;
     }
 }

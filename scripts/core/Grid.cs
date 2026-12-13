@@ -2,6 +2,8 @@ using Godot;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
+using Tessera.Online;
 
 public partial class Grid : TileMapLayer
 {
@@ -14,6 +16,11 @@ public partial class Grid : TileMapLayer
 	[Export] public BattleResultUI BattleResult { get; set; }
 	[Export] public UnitDetailsUI UnitDetails { get; set; }
 	[Export] public BuildingData MainBuilding { get; set; }
+	[Export] public bool BotEnabled { get; set; }
+	[Export] public bool OnlineEnabled { get; set; }
+	[Export] public DeploymentUI Shop { get; set; }
+	[Export] public Button EndTurnButton { get; set; }
+	[Export] public Button MenuButton { get; set; }
 
 	[Export] public TileMapLayer HighlightLayer { get; set; }
 	[Export] public int HighlightSourceId { get; set; } = 1;
@@ -38,6 +45,7 @@ public partial class Grid : TileMapLayer
 	private TurnController _turn;
 	private HighlightController _highlight;
 	private DeploymentController _deployment;
+	private OnlineSession _online;
 
 	public BuildingManager Buildings { get; private set; }
 
@@ -48,7 +56,14 @@ public partial class Grid : TileMapLayer
 	private bool _battleEnded;
 	private bool _mainBuildingsPlaced;
 
-	private Unit ControllableUnit => CanControl(_selection.SelectedUnit) ? _selection.SelectedUnit : null;
+	public bool IsBotTurn => BotEnabled && TurnManager.CurrentTeam == UnitData.Faction.Enemy;
+	public bool CanTakeLocalTurn => !_battleEnded && !IsBotTurn
+		&& (!OnlineEnabled || _online?.Started == true && _online.LocalTeam == TurnManager.CurrentTeam);
+	public bool CanIssueOrders => CanTakeLocalTurn && !_busy && _online?.IsBusy != true;
+	internal bool BattleEnded => _battleEnded;
+
+	private Unit ControllableUnit => CanTakeLocalTurn && CanControl(_selection.SelectedUnit)
+		? _selection.SelectedUnit : null;
 
 	private bool CanControl(Unit unit) =>
 		IsInstanceValid(unit) && unit.CurrentHealth > 0 && unit.Team == TurnManager.CurrentTeam && !unit.IsStunned();
@@ -67,10 +82,13 @@ public partial class Grid : TileMapLayer
 
 	internal bool IsFlyoverBarrier(Vector2I cell) => Buildings?.GetBuildingAt(cell)?.Data.CanFlyOver == true;
 
-	internal bool HasClearTargetLine(Unit caster, Vector2I targetCell)
+	internal bool HasClearTargetLine(Unit caster, Vector2I targetCell) =>
+		HasClearTargetLine(caster, caster.GridPosition, targetCell);
+
+	internal bool HasClearTargetLine(Unit caster, Vector2I origin, Vector2I targetCell)
 	{
 		var target = GetCombatTargetAt(targetCell);
-		return TraceClearLine(caster.GridPosition, targetCell, IsBlocked);
+		return TraceClearLine(origin, targetCell, IsBlocked);
 
 		bool IsBlocked(Vector2I position)
 		{
@@ -187,6 +205,12 @@ public partial class Grid : TileMapLayer
 		_turn = new TurnController(UnitManager, TurnManager);
 		Buildings = new BuildingManager(this);
 		_deployment = new DeploymentController(this);
+		if (OnlineEnabled)
+			_online = GetNode<OnlineSession>("/root/OnlineSession");
+		if (EndTurnButton != null) EndTurnButton.Pressed += RequestEndTurn;
+		if (MenuButton != null) MenuButton.Pressed += ReturnToMenu;
+		TurnManager.TurnChanged += RefreshTurnButton;
+		RefreshTurnButton();
 
 		if (MainBuilding != null)
 		{
@@ -195,22 +219,67 @@ public partial class Grid : TileMapLayer
 				GD.PushError("Не удалось разместить главные здания по углам поля.");
 			Buildings.MainBuildingDestroyed += OnMainBuildingDestroyed;
 		}
+
+		if (OnlineEnabled) Callable.From(AttachOnline).CallDeferred();
+	}
+
+	private void AttachOnline()
+	{
+		if (!IsInsideTree()) return;
+		BattleResult?.UseReturnToMenu(ReturnToMenu);
+		_online.Attach(this);
+	}
+
+	internal void OnlineStarted(UnitData.Faction team)
+	{
+		RefreshOnlineControls();
+		MessageUI.ShowMessage($"Ваша сторона · {FactionStyle.GetName(team)}", FactionStyle.GetColor(team));
+	}
+
+	public override void _ExitTree()
+	{
+		if (IsInstanceValid(TurnManager))
+			TurnManager.TurnChanged -= RefreshTurnButton;
+		_online?.Detach(this);
+	}
+
+	private void RefreshTurnButton()
+	{
+		if (EndTurnButton == null) return;
+		EndTurnButton.Disabled = !CanIssueOrders;
+		EndTurnButton.Text = IsBotTurn ? "Ход бота…"
+			: OnlineEnabled && _battleEnded ? "Матч завершён"
+			: OnlineEnabled && _online?.Started != true ? "Подключение…"
+			: OnlineEnabled && _online.LocalTeam != TurnManager.CurrentTeam ? "Ход соперника…"
+			: "Завершить ход  [Space]";
+	}
+
+	private void RequestEndTurn()
+	{
+		if (!CanIssueOrders) return;
+		if (!_turn.ConfirmEndTurn())
+		{
+			MessageUI.ShowMessage($"Осталось AP: {TurnManager.CurrentAP}. Подтвердите завершение хода.", Colors.Yellow);
+			return;
+		}
+
+		SubmitAction(new MatchAction(ActionKind.EndTurn));
+	}
+
+	private void ReturnToMenu()
+	{
+		_online?.Disconnect();
+		if (GetTree().ChangeSceneToFile(GameSetup.MainMenu) != Error.Ok)
+			MessageUI.ShowMessage("Не удалось открыть главное меню.", Colors.Red);
 	}
 
 	public override void _UnhandledInput(InputEvent @event)
 	{
-		if (_busy || _battleEnded) return;
+		if (_busy || _battleEnded || IsBotTurn || _online?.IsBusy == true) return;
 
 		if (@event.IsActionPressed("end_turn"))
 		{
-			if (_turn.TryEndTurn())
-			{
-				_deployment.Cancel();
-				_selection.Deselect();
-				CheckBattleOutcome();
-			}
-			else
-				MessageUI.ShowMessage($"У вас ещё есть AP ({TurnManager.CurrentAP}). Нажмите Space ещё раз.", Colors.Yellow);
+			RequestEndTurn();
 			GetViewport().SetInputAsHandled();
 			return;
 		}
@@ -270,6 +339,12 @@ public partial class Grid : TileMapLayer
 
 		Vector2I cell = LocalToMap(localEvent.Position);
 		if (!IsInsideBoard(cell)) return;
+
+		if (!CanTakeLocalTurn)
+		{
+			HandleMoveClick(cell, GetCombatTargetAt(cell));
+			return;
+		}
 
 		switch (_selection.Mode)
 		{
@@ -331,8 +406,8 @@ public partial class Grid : TileMapLayer
 
 	private bool PrepareDeployment()
 	{
-		if (_deployment == null || _battleEnded) return false;
-		if (_busy)
+		if (_deployment == null || !CanTakeLocalTurn) return false;
+		if (!CanIssueOrders)
 		{
 			MessageUI.ShowMessage("Дождитесь окончания действия", Colors.Yellow);
 			return false;
@@ -343,38 +418,16 @@ public partial class Grid : TileMapLayer
 		return true;
 	}
 
-	private void PlacePurchase(Vector2 mouseLocal)
-	{
-		var result = _deployment.TryPlace(mouseLocal);
-		if (result == DeploymentController.Result.Success)
-		{
-			_deployment.Cancel();
-			MessageUI.ShowMessage("Размещено", Colors.Gold);
-			return;
-		}
-
-		var message = result switch
-		{
-			DeploymentController.Result.OutsideBoard => "Целиком разместите покупку на поле",
-			DeploymentController.Result.OutsideZone => "Размещение только в своей зоне",
-			DeploymentController.Result.Occupied => "Клетки должны быть свободны",
-			DeploymentController.Result.TeamLimitReached => "Достигнут лимит найма для этого юнита",
-			DeploymentController.Result.NotEnoughGold => "Недостаточно золота",
-			_ => "Не удалось разместить покупку"
-		};
-		MessageUI.ShowMessage(message, Colors.OrangeRed);
-	}
+	private void PlacePurchase(Vector2 mouseLocal) => SubmitAction(_deployment.GetPlacementAction(mouseLocal));
 
 	private void HandleMoveClick(Vector2I cell, ICombatTarget target)
 	{
 		if (target != null)
 		{
 			if (_selection.SelectedTarget == target)
-			{
 				_selection.Deselect();
-				return;
-			}
-			_selection.Select(target);
+			else
+				_selection.Select(target);
 			return;
 		}
 
@@ -385,86 +438,179 @@ public partial class Grid : TileMapLayer
 			return;
 		}
 
-		var result = _movement.TryMove(unit, cell, _reachableCosts);
+		SubmitUnitAction(ActionKind.Move, unit, cell);
+	}
 
-		switch (result)
+	private void HandleAttackClick(Vector2I cell) => SubmitUnitAction(ActionKind.Attack, ControllableUnit, cell);
+
+	private void HandleAbilityClick(Vector2I cell)
+	{
+		var unit = ControllableUnit;
+		if (unit == null || _selection.SelectedAbility == null) return;
+		SubmitUnitAction(ActionKind.Ability, unit, cell, unit.Data.Abilities.IndexOf(_selection.SelectedAbility));
+	}
+
+	private void SubmitUnitAction(ActionKind kind, Unit unit, Vector2I cell, int slot = 0)
+	{
+		if (unit == null)
 		{
-			case MovementController.MoveResult.Success:
+			ReportAction("Сначала выберите юнита");
+			return;
+		}
+
+		var origin = unit.GridPosition;
+		SubmitAction(new MatchAction(kind, cell.X, cell.Y, origin.X, origin.Y, slot));
+	}
+
+	internal async void SubmitAction(MatchAction action)
+	{
+		if (!CanIssueOrders) return;
+		if (OnlineEnabled)
+		{
+			_online.Submit(action);
+			return;
+		}
+
+		try
+		{
+			var error = await ExecuteAction(action, TurnManager.CurrentTeam);
+			if (!IsInstanceValid(this) || !IsInsideTree()) return;
+			ReportAction(error, action);
+			if (error == null && IsBotTurn && !_battleEnded) RunBotTurn();
+		}
+		catch (Exception exception)
+		{
+			GD.PushError(exception.ToString());
+		}
+	}
+
+	internal async Task<string> ExecuteAction(MatchAction action, UnitData.Faction team)
+	{
+		if (_busy || _battleEnded || TurnManager.CurrentTeam != team) return "Сейчас ход другого игрока.";
+		_busy = true;
+		RefreshTurnButton();
+
+		try
+		{
+			if (action.Kind == ActionKind.EndTurn)
+			{
+				_deployment.Cancel();
 				_selection.Deselect();
-				break;
-			case MovementController.MoveResult.NotEnoughAP:
-				MessageUI.ShowMessage("Недостаточно AP", Colors.Red);
-				break;
-			case MovementController.MoveResult.Unreachable:
-				MessageUI.ShowMessage("Клетка недоступна", Colors.Red);
-				break;
-			case MovementController.MoveResult.CellOccupied:
-				MessageUI.ShowMessage("Клетка занята", Colors.Red);
-				break;
-			case MovementController.MoveResult.Stunned:
-				MessageUI.ShowMessage("Юнит оглушён", Colors.Yellow);
-				break;
-		}
-	}
+				_turn.EndTurn();
+				return null;
+			}
 
-	private async void HandleAttackClick(Vector2I cell)
-	{
-		AttackController.AttackResult result;
-		_busy = true;
-		try { result = await _attack.TryAttack(ControllableUnit, GetCombatTargetAt(cell), cell); }
-		catch (Exception exception) { GD.PushError($"Attack failed: {exception}"); return; }
+			var cell = new Vector2I(action.X, action.Y);
+			if (!IsInsideBoard(cell)) return "Целиком разместите покупку на поле";
+			if (action.Kind is ActionKind.Recruit or ActionKind.Construct)
+				return ExecutePurchase(action, cell);
+
+			var unit = UnitManager.GetUnitAt(new Vector2I(action.FromX, action.FromY));
+			if (!IsInstanceValid(unit) || unit.Team != team || unit.CurrentHealth <= 0)
+				return "Выберите своего юнита.";
+			if (unit.IsStunned()) return "Юнит оглушён";
+
+			return action.Kind switch
+			{
+				ActionKind.Move => ExecuteMove(unit, cell),
+				ActionKind.Attack => AttackMessage(await _attack.TryAttack(unit, GetCombatTargetAt(cell), cell)),
+				ActionKind.Ability => await ExecuteAbility(unit, cell, action.Slot),
+				_ => "Неизвестное действие."
+			};
+		}
 		finally
 		{
 			_busy = false;
-			if (IsInsideTree()) CheckBattleOutcome();
+			if (IsInstanceValid(this) && IsInsideTree())
+			{
+				CheckBattleOutcome();
+				RefreshTurnButton();
+				Shop?.RefreshOffers();
+			}
 		}
+	}
 
-		if (!IsInsideTree() || _battleEnded) return;
+	internal void RefreshOnlineControls()
+	{
+		RefreshTurnButton();
+		Shop?.RefreshOffers();
+	}
 
-		if (result is AttackController.AttackResult.Success or AttackController.AttackResult.Interrupted)
+	internal void ReportAction(string error, MatchAction action = null)
+	{
+		if (_battleEnded) return;
+		if (error != null)
 		{
-			_selection.Deselect();
+			MessageUI.ShowMessage(error, Colors.OrangeRed);
 			return;
 		}
 
-		string message = result switch
+		if (action?.Kind is ActionKind.Recruit or ActionKind.Construct)
 		{
-			AttackController.AttackResult.NoAttacker => "Сначала выберите юнита",
-			AttackController.AttackResult.Stunned => "Юнит оглушён",
-			AttackController.AttackResult.NoTarget => "Нет цели",
-			AttackController.AttackResult.AllyTarget => "Нельзя атаковать союзника",
-			AttackController.AttackResult.OutOfRange => "Цель вне паттерна атаки",
-			AttackController.AttackResult.LineBlocked => "Линия атаки перекрыта",
-			AttackController.AttackResult.NotEnoughAP => "Недостаточно AP",
-			_ => null
+			_deployment.Cancel();
+			MessageUI.ShowMessage("Размещено", Colors.Gold);
+		}
+		else
+			_selection.Deselect();
+	}
+
+	private string ExecutePurchase(MatchAction action, Vector2I cell)
+	{
+		var result = action.Kind switch
+		{
+			ActionKind.Recruit when (uint)action.Slot < (uint)Shop.Recruits.Count
+				=> _deployment.TryRecruit(Shop.Recruits[action.Slot], cell),
+			ActionKind.Construct when (uint)action.Slot < (uint)Shop.Buildings.Count
+				=> _deployment.TryConstruct(Shop.Buildings[action.Slot], cell),
+			_ => DeploymentController.Result.Failed
 		};
-		if (message != null)
-			MessageUI.ShowMessage(message, Colors.Red);
+
+		return result switch
+		{
+			DeploymentController.Result.Success => null,
+			DeploymentController.Result.OutsideBoard => "Целиком разместите покупку на поле",
+			DeploymentController.Result.OutsideZone => "Размещение только в своей зоне",
+			DeploymentController.Result.Occupied => "Клетки должны быть свободны",
+			DeploymentController.Result.TeamLimitReached => "Достигнут лимит найма для этого юнита",
+			DeploymentController.Result.NotEnoughGold => "Недостаточно золота",
+			_ => "Не удалось разместить покупку"
+		};
 	}
 
-	private async void HandleAbilityClick(Vector2I cell)
+	private string ExecuteMove(Unit unit, Vector2I cell)
 	{
-		var ability = _selection.SelectedAbility;
-		AbilityController.AbilityResult result;
-		_busy = true;
-		try { result = await _ability.TryUseAbility(ControllableUnit, ability, cell); }
-		catch (Exception exception) { GD.PushError($"Ability failed: {exception}"); return; }
-		finally
+		return _movement.TryMove(unit, cell, _movement.GetReachableCosts(unit)) switch
 		{
-			_busy = false;
-			if (IsInsideTree()) CheckBattleOutcome();
-		}
+			MovementController.MoveResult.Success => null,
+			MovementController.MoveResult.NotEnoughAP => "Недостаточно AP",
+			MovementController.MoveResult.Unreachable => "Клетка недоступна",
+			MovementController.MoveResult.CellOccupied => "Клетка занята",
+			MovementController.MoveResult.Stunned => "Юнит оглушён",
+			_ => "Не удалось переместить юнита"
+		};
+	}
 
-		if (!IsInsideTree() || _battleEnded) return;
+	private static string AttackMessage(AttackController.AttackResult result) => result switch
+	{
+		AttackController.AttackResult.Success or AttackController.AttackResult.Interrupted => null,
+		AttackController.AttackResult.NoAttacker => "Сначала выберите юнита",
+		AttackController.AttackResult.Stunned => "Юнит оглушён",
+		AttackController.AttackResult.NoTarget => "Нет цели",
+		AttackController.AttackResult.AllyTarget => "Нельзя атаковать союзника",
+		AttackController.AttackResult.OutOfRange => "Цель вне паттерна атаки",
+		AttackController.AttackResult.LineBlocked => "Линия атаки перекрыта",
+		AttackController.AttackResult.NotEnoughAP => "Недостаточно AP",
+		_ => "Не удалось атаковать"
+	};
 
-		if (result is AbilityController.AbilityResult.Success or AbilityController.AbilityResult.Interrupted)
+	private async Task<string> ExecuteAbility(Unit unit, Vector2I cell, int slot)
+	{
+		if ((uint)slot >= (uint)unit.Data.Abilities.Count) return "У этого юнита нет такой способности";
+		var ability = unit.Data.Abilities[slot];
+
+		return (await _ability.TryUseAbility(unit, ability, cell)) switch
 		{
-			_selection.Deselect();
-			return;
-		}
-
-		string message = result switch
-		{
+			AbilityController.AbilityResult.Success or AbilityController.AbilityResult.Interrupted => null,
 			AbilityController.AbilityResult.NoAbility => "Способность не выбрана",
 			AbilityController.AbilityResult.OnCooldown => "Способность ещё перезаряжается",
 			AbilityController.AbilityResult.Stunned => "Юнит оглушён",
@@ -483,11 +629,38 @@ public partial class Grid : TileMapLayer
 				AbilityTargetType.EmptyCell => "Нужна пустая клетка",
 				_ => "Недопустимая цель"
 			},
-			_ => null
+			_ => "Не удалось применить способность"
 		};
-		if (message != null)
-			MessageUI.ShowMessage(message, Colors.Red);
 	}
+
+	private async void RunBotTurn()
+	{
+		_busy = true;
+		try
+		{
+			var bot = new BotPlayer(this, _movement, _attack, _ability, _deployment, Shop.Recruits, GameSetup.Difficulty);
+			await bot.PlayTurn();
+		}
+		catch (Exception exception)
+		{
+			GD.PushError($"Ошибка хода бота: {exception}");
+		}
+		finally
+		{
+			_busy = false;
+			if (IsInstanceValid(this) && IsInsideTree())
+			{
+				CheckBattleOutcome();
+				if (!_battleEnded) _turn.EndTurn();
+				CheckBattleOutcome();
+				RefreshTurnButton();
+				Shop?.RefreshOffers();
+			}
+		}
+	}
+
+	internal bool BotCanAct => IsInsideTree() && IsBotTurn && !_battleEnded
+		&& Buildings.GetMainBuilding(UnitData.Faction.Player) != null;
 
 	private void OnMainBuildingDestroyed()
 	{
@@ -503,6 +676,7 @@ public partial class Grid : TileMapLayer
 		if (blueAlive && redAlive) return;
 
 		_battleEnded = true;
+		RefreshTurnButton();
 		_deployment.Cancel();
 		_selection.Deselect();
 
@@ -518,7 +692,7 @@ public partial class Grid : TileMapLayer
 		_reachableCosts = null;
 
 		var unit = _selection.SelectedUnit;
-		bool canControl = CanControl(unit);
+		bool canControl = CanTakeLocalTurn && CanControl(unit);
 		UnitDetails?.Inspect(_selection.SelectedTarget, canControl);
 		if (!canControl) return;
 

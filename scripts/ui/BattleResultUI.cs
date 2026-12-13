@@ -1,4 +1,5 @@
 using Godot;
+using System;
 
 public partial class BattleResultUI : PanelContainer
 {
@@ -22,6 +23,13 @@ public partial class BattleResultUI : PanelContainer
         };
         Show();
         _restart.GrabFocus();
+    }
+
+    public void UseReturnToMenu(Action exit)
+    {
+        _restart.Pressed -= RestartBattle;
+        _restart.Pressed += exit;
+        _restart.Text = "В главное меню";
     }
 
     private void RestartBattle()
