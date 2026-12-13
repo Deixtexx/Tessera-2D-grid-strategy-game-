@@ -5,7 +5,7 @@ using System.Net;
 namespace Tessera.Online;
 
 internal enum RoomEvent { Create = 1, Join, Created, Matched, Ready, Start, Request, Applied, Rejected, Closed, Error }
-internal enum ActionKind { Recruit = 1, Construct, Move, Attack, Ability, EndTurn }
+internal enum ActionKind { Recruit = 1, Construct, Move, Attack, Ability, EndTurn, BrewPotion, ThrowPotion }
 
 internal sealed record MatchAction(ActionKind Kind, int X = 0, int Y = 0, int FromX = 0, int FromY = 0, int Slot = 0);
 
@@ -15,7 +15,7 @@ internal sealed record RoomMessage([property: JsonRequired] RoomEvent Type, stri
 
 internal static class RoomProtocol
 {
-	public const int Version = 3;
+	public const int Version = 5;
 	public const int MaxMessageBytes = 2048;
 	public const int CodeLength = 12;
 	public const string CodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -53,9 +53,11 @@ internal static class RoomProtocol
 		return action.Kind switch
 		{
 			ActionKind.Recruit or ActionKind.Construct => action.FromX == 0 && action.FromY == 0,
-			ActionKind.Move or ActionKind.Attack => action.Slot == 0
+			ActionKind.Move or ActionKind.Attack or ActionKind.ThrowPotion => action.Slot == 0
 				&& (uint)action.FromX < 128 && (uint)action.FromY < 128,
 			ActionKind.Ability => (uint)action.FromX < 128 && (uint)action.FromY < 128,
+			ActionKind.BrewPotion => action.X == 0 && action.Y == 0
+				&& (uint)action.FromX < 128 && (uint)action.FromY < 128,
 			_ => false
 		};
 	}

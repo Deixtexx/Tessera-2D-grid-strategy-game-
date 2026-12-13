@@ -21,6 +21,7 @@ public partial class TurnManager : Node
 
     public event Action TurnChanged;
     public event Action<UnitData.Faction> TurnStarted;
+    internal event Action<UnitData.Faction> PaidPurchaseCompleted;
 
     public override void _Ready()
     {
@@ -48,7 +49,7 @@ public partial class TurnManager : Node
 
         if (placed)
         {
-            if (price > 0) GameAudio.Play(GameAudio.Effect.Purchase);
+            if (price > 0) PaidPurchaseCompleted?.Invoke((UnitData.Faction)teamIndex);
             TurnChanged?.Invoke();
         }
         return placed;

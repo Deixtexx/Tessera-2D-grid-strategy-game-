@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dpqtcp01h5bhm"
-path="res://.godot/imported/castle_clock_stone_atlas_64x64.png-ff25b379afdbd418450fb9ef3b63130e.ctex"
+uid="uid://5x4n5cc6j13m"
+path="res://.godot/imported/potion_effect_sheet.png-1119839edbfa5b2a1abbb87aba269dc3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/castle_clock_stone_atlas_64x64.png"
-dest_files=["res://.godot/imported/castle_clock_stone_atlas_64x64.png-ff25b379afdbd418450fb9ef3b63130e.ctex"]
+source_file="res://assets/sprites/effects/potion_effect_sheet.png"
+dest_files=["res://.godot/imported/potion_effect_sheet.png-1119839edbfa5b2a1abbb87aba269dc3.ctex"]
 
 [params]
 

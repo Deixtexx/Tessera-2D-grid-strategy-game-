@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="PotionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/buildings/PotionData.cs" id="1_potion"]
+[ext_resource type="Texture2D" path="res://assets/sprites/buildings/potion_station_icons.png" id="2_icons"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_icon"]
+atlas = ExtResource("2_icons")
+region = Rect2(24, 0, 24, 24)
+
+[resource]
+script = ExtResource("1_potion")
+PotionName = "Отравление"
+Description = "Вражеские юниты получают 8 урона при двух следующих сменах хода."
+Icon = SubResource("AtlasTexture_icon")
+GlowColor = Color(0.68, 0.9, 0.38, 1)
+Effect = 1
+GoldCost = 30
+Power = 8
+Duration = 2
+AreaSize = Vector2i(3, 3)

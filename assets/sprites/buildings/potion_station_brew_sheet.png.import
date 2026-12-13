@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b80nvmf3f50gv"
-path="res://.godot/imported/castle_royal_flag_sheet.png-dd19f7837c94e4bb77f897c26b17eed0.ctex"
+uid="uid://blaww3kbhytn1"
+path="res://.godot/imported/potion_station_brew_sheet.png-c7fca91c6526222846cc61ac057b4cb9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/castle_royal_flag_sheet.png"
-dest_files=["res://.godot/imported/castle_royal_flag_sheet.png-dd19f7837c94e4bb77f897c26b17eed0.ctex"]
+source_file="res://assets/sprites/buildings/potion_station_brew_sheet.png"
+dest_files=["res://.godot/imported/potion_station_brew_sheet.png-c7fca91c6526222846cc61ac057b4cb9.ctex"]
 
 [params]
 

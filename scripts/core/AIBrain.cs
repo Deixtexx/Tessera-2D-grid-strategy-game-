@@ -298,7 +298,8 @@ internal sealed class AIBrain
         bool lethal = damage >= target.CurrentHealth;
         double useful = Math.Min(damage, target.CurrentHealth);
         if (target is Building { IsMainBuilding: true }) return useful * 1.05 + (lethal ? 120 : 17);
-        double value = useful * 0.73 + (lethal ? (Expert ? 26 : 20) : 0);
+        int destroyedValue = target is Unit defeated ? defeated.Data.GoldCost : 20;
+        double value = useful * 0.73 + (lethal ? destroyedValue : 0);
         if (target is Unit unit && ThreatensCore(unit)) value += useful * 0.4 + (lethal ? 19 : 6);
         return value;
     }
@@ -323,9 +324,10 @@ internal sealed class AIBrain
 
     private double Risk(Unit unit, Vector2I cell, Unit defeated = null)
     {
-        double damage = _threats.DamageAt(unit, cell, defeated);
+        var (damage, lethal) = _threats.ThreatAt(cell, unit, defeated);
         double exposure = Math.Min(1.7, damage / Math.Max(1, unit.CurrentHealth));
-        return RiskWeight * (Math.Min(damage, unit.MaxHealth * 1.35) * 0.27 + Math.Max(0, exposure - 0.48) * 29);
+        return RiskWeight * (Math.Min(damage, unit.MaxHealth * 1.35) * 0.27 + Math.Max(0, exposure - 0.48) * 29)
+            + (lethal ? unit.Data.GoldCost : 0);
     }
 
     private double PositionValue(Unit unit, Vector2I cell)

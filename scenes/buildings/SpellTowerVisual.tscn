@@ -2,9 +2,24 @@
 
 [ext_resource type="Texture2D" path="res://assets/sprites/buildings/spell_tower_lab.png" id="1_lab"]
 [ext_resource type="Script" path="res://scripts/visuals/CauldronBubbles.cs" id="2_bubbles"]
+[ext_resource type="Script" path="res://scripts/visuals/PotionStationVisual.cs" id="3_station"]
+[ext_resource type="SpriteFrames" path="res://assets/sprites/buildings/potion_station_brew_frames.tres" id="4_brew"]
+
+[sub_resource type="Gradient" id="Gradient_potion"]
+offsets = PackedFloat32Array(0, 0.6, 1)
+colors = PackedColorArray(1, 1, 1, 0.95, 1, 1, 1, 0.36, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_potion"]
+gradient = SubResource("Gradient_potion")
+width = 38
+height = 38
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
 
 [node name="SpellTowerVisual" type="Node2D"]
 texture_filter = 1
+script = ExtResource("3_station")
 
 [node name="Lab" type="Sprite2D" parent="."]
 scale = Vector2(0.5, 0.5)
@@ -13,3 +28,20 @@ texture = ExtResource("1_lab")
 [node name="Bubbles" type="Node2D" parent="."]
 position = Vector2(0, 2.5)
 script = ExtResource("2_bubbles")
+
+[node name="Brew" type="AnimatedSprite2D" parent="."]
+visible = false
+position = Vector2(1, -7)
+scale = Vector2(0.5, 0.5)
+sprite_frames = ExtResource("4_brew")
+animation = &"brew"
+
+[node name="ReadyPotion" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(12, 9)
+scale = Vector2(0.75, 0.75)
+z_index = 12
+
+[node name="Halo" type="Sprite2D" parent="ReadyPotion"]
+show_behind_parent = true
+texture = SubResource("GradientTexture2D_potion")

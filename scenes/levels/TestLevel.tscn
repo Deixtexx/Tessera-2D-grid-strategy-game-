@@ -1,6 +1,6 @@
 [gd_scene format=4 uid="uid://bsoiifsg60qna"]
 
-[ext_resource type="Texture2D" uid="uid://bp2p63u4qvhii" path="res://assets/sprites/dojo_lantern_courtyard.png" id="1_mg55r"]
+[ext_resource type="Texture2D" path="res://assets/sprites/dojo_lantern_courtyard_no_koi.png" id="1_mg55r"]
 [ext_resource type="Texture2D" uid="uid://dplcijok3rfkt" path="res://assets/sprites/dojo_stone_atlas_64x64.png" id="2_mg55r"]
 [ext_resource type="Script" uid="uid://cfvpuffnycbox" path="res://scripts/core/Grid.cs" id="2_w20ko"]
 [ext_resource type="Script" uid="uid://1c5sy3q2orcy" path="res://scripts/units/UnitManager.cs" id="3_3wv3p"]
@@ -16,8 +16,15 @@
 [ext_resource type="PackedScene" path="res://scenes/levels/DeploymentPanel.tscn" id="10_deployment"]
 [ext_resource type="PackedScene" path="res://scenes/levels/UnitDetailsPanel.tscn" id="11_unit_details"]
 [ext_resource type="Resource" uid="uid://3y1h8xu6igjq" path="res://assets/data/buildings/core_sphere.tres" id="12_core"]
+[ext_resource type="Shader" path="res://scripts/visuals/dojo_water.gdshader" id="13_water"]
+[ext_resource type="Texture2D" path="res://assets/sprites/dojo_courtyard_water_mask.png" id="14_water_mask"]
+[ext_resource type="Script" path="res://scripts/visuals/ArenaCamera.cs" id="15_arena_camera"]
 [ext_resource type="Theme" path="res://assets/sprites/ui/medieval_theme.tres" id="90_theme"]
 [ext_resource type="StyleBox" path="res://assets/sprites/ui/medieval_panel.tres" id="91_panel"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_dojo_water"]
+shader = ExtResource("13_water")
+shader_parameter/water_mask = ExtResource("14_water_mask")
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_board"]
 bg_color = Color(0.1137, 0.102, 0.1176, 1)
@@ -88,6 +95,7 @@ texture_filter = 1
 
 [node name="MapSprite" type="Sprite2D" parent="." unique_id=2025255262]
 texture_filter = 2
+material = SubResource("ShaderMaterial_dojo_water")
 position = Vector2(-212.5, -132.5)
 scale = Vector2(1.40625, 1.40625)
 texture = ExtResource("1_mg55r")
@@ -113,10 +121,10 @@ TurnManager = NodePath("../TurnManager")
 MessageUI = NodePath("../CanvasLayer/MessageLabel")
 BattleResult = NodePath("../CanvasLayer/BattleResult")
 UnitDetails = NodePath("../CanvasLayer/UnitDetailsPanel")
+MainBuilding = ExtResource("12_core")
 Shop = NodePath("../CanvasLayer/DeploymentPanel")
 EndTurnButton = NodePath("../CanvasLayer/TurnButton")
 MenuButton = NodePath("../CanvasLayer/MenuButton")
-MainBuilding = ExtResource("12_core")
 HighlightLayer = NodePath("HighlightLayer")
 AttackHighlightLayer = NodePath("AttackHighlightLayer")
 PreviewHighlightLayer = NodePath("PreviewHighlightLayer")
@@ -147,6 +155,10 @@ TurnManager = NodePath("../TurnManager")
 [node name="TurnManager" type="Node" parent="." unique_id=387840034]
 script = ExtResource("6_buy1m")
 
+[node name="ArenaCamera" type="Camera2D" parent="."]
+anchor_mode = 0
+script = ExtResource("15_arena_camera")
+
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1334640056]
 
 [node name="TurnPanel" type="Panel" parent="CanvasLayer" unique_id=29153404]
@@ -163,7 +175,6 @@ offset_left = 44.0
 offset_top = 24.0
 offset_right = 306.0
 offset_bottom = 63.0
-mouse_filter = 2
 theme_override_colors/font_color = Color(1, 0.9294, 0.8, 1)
 theme_override_font_sizes/font_size = 22
 text = "Ход: Синие | AP: 10/10"
@@ -173,7 +184,7 @@ TurnManager = NodePath("../../TurnManager")
 Grid = NodePath("../../Grid")
 APMeter = NodePath("../APMeter")
 
-[node name="APMeter" type="ProgressBar" parent="CanvasLayer"]
+[node name="APMeter" type="ProgressBar" parent="CanvasLayer" unique_id=790336766]
 offset_left = 44.0
 offset_top = 64.0
 offset_right = 305.0
@@ -182,26 +193,27 @@ mouse_filter = 2
 theme = ExtResource("90_theme")
 show_percentage = false
 
-[node name="TurnButton" type="Button" parent="CanvasLayer"]
+[node name="TurnButton" type="Button" parent="CanvasLayer" unique_id=679755469]
 offset_left = 336.0
 offset_top = 27.0
 offset_right = 568.0
 offset_bottom = 75.0
+focus_mode = 0
 theme = ExtResource("90_theme")
 theme_override_font_sizes/font_size = 16
-focus_mode = 0
 text = "Завершить ход  [Space]"
 
-[node name="MenuButton" type="Button" parent="CanvasLayer"]
+[node name="MenuButton" type="Button" parent="CanvasLayer" unique_id=1320785225]
+anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -192.0
 offset_top = 27.0
 offset_right = -28.0
 offset_bottom = 75.0
+focus_mode = 0
 theme = ExtResource("90_theme")
 theme_override_font_sizes/font_size = 16
-focus_mode = 0
 text = "Главное меню"
 
 [node name="MessageLabel" type="Label" parent="CanvasLayer" unique_id=1697965815]

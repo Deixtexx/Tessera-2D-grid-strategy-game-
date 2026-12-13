@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://frqgy0pxtkuk"
-path="res://.godot/imported/castle_round_tower.png-b5834ad57eb47e0dd7bbbd20b80dc397.ctex"
+uid="uid://buucbpqku1y4f"
+path="res://.godot/imported/potion_station_icons.png-5f78bc0690f10f9902c6449b54009744.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/castle_round_tower.png"
-dest_files=["res://.godot/imported/castle_round_tower.png-b5834ad57eb47e0dd7bbbd20b80dc397.ctex"]
+source_file="res://assets/sprites/buildings/potion_station_icons.png"
+dest_files=["res://.godot/imported/potion_station_icons.png-5f78bc0690f10f9902c6449b54009744.ctex"]
 
 [params]
 

@@ -6,17 +6,15 @@
 [ext_resource type="Script" uid="uid://cj2vuqwudqbpn" path="res://scripts/passives/PassiveAbility.cs" id="3_bkc7p"]
 [ext_resource type="Resource" uid="uid://cmtyqu62buuhw" path="res://assets/data/passives/armor_pierce.tres" id="4_xx0hj"]
 [ext_resource type="SpriteFrames" uid="uid://46jkfq37p315" path="res://assets/sprites/units/archer_frames.tres" id="5_xx0hj"]
-
 [ext_resource type="Resource" path="res://assets/audio/profiles/archer_attack.tres" id="90_audio"]
 
 [resource]
 script = ExtResource("1_k6yal")
-AttackSounds = ExtResource("90_audio")
 UnitName = "Archer"
 RecruitName = "Лучница"
-GoldCost = 40
 Visuals = ExtResource("5_xx0hj")
 AttackDamage = 40
+AttackSounds = ExtResource("90_audio")
 AttackPattern = Array[Vector2i]([Vector2i(1, 0), Vector2i(2, 0), Vector2i(3, 0), Vector2i(-1, 0), Vector2i(-2, 0), Vector2i(-3, 0), Vector2i(0, -1), Vector2i(0, -2), Vector2i(0, -3), Vector2i(0, 1), Vector2i(0, 2), Vector2i(0, 3)])
 Abilities = Array[ExtResource("1_bg4g3")]([ExtResource("2_3bv82")])
 Passives = Array[ExtResource("3_bkc7p")]([ExtResource("4_xx0hj")])

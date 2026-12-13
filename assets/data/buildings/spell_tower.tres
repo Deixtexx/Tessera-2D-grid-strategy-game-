@@ -4,13 +4,19 @@
 [ext_resource type="PackedScene" path="res://scenes/buildings/SpellTowerVisual.tscn" id="2_visual"]
 
 [ext_resource type="Texture2D" path="res://assets/sprites/buildings/spell_tower_lab.png" id="3_portrait"]
+[ext_resource type="Script" path="res://scripts/buildings/PotionData.cs" id="4_potion"]
+[ext_resource type="Resource" path="res://assets/data/buildings/potion_healing.tres" id="5_healing"]
+[ext_resource type="Resource" path="res://assets/data/buildings/potion_poison.tres" id="6_poison"]
+[ext_resource type="Resource" path="res://assets/data/buildings/potion_freeze.tres" id="7_freeze"]
 
 [resource]
 script = ExtResource("1_data")
-BuildingName = "Башня заклинаний"
+BuildingName = "Станция зелий"
 GoldCost = 75
 MaxHealth = 100
-Description = "Алхимическая станция со склянками и котлом."
+Description = "Готовое зелье можно бросить в любую клетку."
 Portrait = ExtResource("3_portrait")
 FootprintSize = Vector2i(2, 2)
 VisualScene = ExtResource("2_visual")
+PotionBrewTurns = 3
+Potions = Array[ExtResource("4_potion")]([ExtResource("5_healing"), ExtResource("6_poison"), ExtResource("7_freeze")])

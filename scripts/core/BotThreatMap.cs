@@ -65,29 +65,34 @@ internal sealed class BotThreatMap
     }
 
     public double DamageAt(Unit victim, Vector2I cell, Unit defeated = null) =>
-        DamageAt(cell, victim, defeated);
+        ThreatAt(cell, victim, defeated).Damage;
 
-    public double DamageAt(Vector2I cell) => DamageAt(cell, null, null);
+    public double DamageAt(Vector2I cell) => ThreatAt(cell, null, null).Damage;
 
-    private double DamageAt(Vector2I cell, Unit victim, Unit defeated)
+    public (double Damage, bool Lethal) ThreatAt(Vector2I cell, Unit victim, Unit defeated)
     {
-        if (!_attacks.TryGetValue(cell, out var attacks)) return 0;
+        if (!_attacks.TryGetValue(cell, out var attacks)) return (0, false);
         var strongest = new Dictionary<Unit, double>();
+        bool lethal = false;
 
         foreach (var attack in attacks)
         {
             if (attack.Unit == defeated || attack.From == cell) continue;
             int damage = victim?.EstimateIncomingDamage(attack.Damage) ?? attack.Damage;
-            double threat = damage * attack.Hits * attack.Weight;
-            if (threat <= strongest.GetValueOrDefault(attack.Unit)) continue;
+            int total = damage * attack.Hits;
+            double threat = total * attack.Weight;
+            double previous = strongest.GetValueOrDefault(attack.Unit);
+            bool kills = victim != null && total >= victim.CurrentHealth;
+            if (threat <= previous && (!kills || lethal)) continue;
             if (!attack.Area && !_grid.HasClearTargetLine(attack.Unit, attack.From, attack.Aim, OccupantAt))
                 continue;
-            strongest[attack.Unit] = threat;
+            lethal |= kills;
+            strongest[attack.Unit] = Math.Max(previous, threat);
         }
 
         // Several enemies share one AP pool. Give the best reply most of the weight.
         double peak = strongest.Values.DefaultIfEmpty().Max();
-        return peak + Math.Min(peak, strongest.Values.Sum() - peak) * 0.35;
+        return (peak + Math.Min(peak, strongest.Values.Sum() - peak) * 0.35, lethal);
 
         ICombatTarget OccupantAt(Vector2I position)
         {

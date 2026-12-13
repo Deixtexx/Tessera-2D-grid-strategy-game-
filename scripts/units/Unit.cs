@@ -34,6 +34,10 @@ public partial class Unit : Node2D, ICombatTarget
     private AnimatedSprite2D _landingDust;
     private AnimatedSprite2D _damageHit;
     private AnimatedSprite2D _guardAura;
+    private AnimatedSprite2D _poisonAura;
+    private AnimatedSprite2D _freezeAura;
+    private AnimatedSprite2D _potionHeal;
+    private int _freezeVisualTurns;
     private bool _playingAction;
     private bool _hurtPending;
 
@@ -53,6 +57,10 @@ public partial class Unit : Node2D, ICombatTarget
         _anim.AnimationLooped += OnHurtPlaybackEnded;
         _damageHit = GetNodeOrNull<AnimatedSprite2D>("DamageHit");
         _guardAura = GetNodeOrNull<AnimatedSprite2D>("GuardAura");
+        _poisonAura = GetNodeOrNull<AnimatedSprite2D>("PoisonAura");
+        _freezeAura = GetNodeOrNull<AnimatedSprite2D>("FreezeAura");
+        _potionHeal = GetNodeOrNull<AnimatedSprite2D>("PotionHeal");
+        if (_potionHeal != null) _potionHeal.AnimationFinished += _potionHeal.Hide;
         if (_damageHit != null)
             _damageHit.AnimationFinished += _damageHit.Hide;
 
@@ -111,6 +119,8 @@ public partial class Unit : Node2D, ICombatTarget
             SetSelected(false);
             SetTeamFrameVisible(false);
             SetGuardAura(false);
+            RefreshPotionAuras();
+            _potionHeal?.Hide();
             UnitDied?.Invoke(this);
         }
 
@@ -183,6 +193,38 @@ public partial class Unit : Node2D, ICombatTarget
 
         if (status.Type == StatusEffect.StatusType.Guard)
             SetGuardAura(true);
+        else if (status.Type == StatusEffect.StatusType.Poison)
+            RefreshPotionAuras();
+    }
+
+    internal void ApplyFreeze(int turns)
+    {
+        if (IsDefeated) return;
+        ApplyStatus(new StatusInstance(StatusEffect.StatusType.Stun, turns, 0));
+        _freezeVisualTurns = Mathf.Max(_freezeVisualTurns, turns);
+        RefreshPotionAuras();
+    }
+
+    internal void PlayPotionHeal()
+    {
+        if (_potionHeal == null || IsDefeated) return;
+        _potionHeal.Stop();
+        _potionHeal.Show();
+        _potionHeal.Play("heal");
+    }
+
+    private void RefreshPotionAuras()
+    {
+        SetAura(_poisonAura, "poison", !IsDefeated && StatusTurns(StatusEffect.StatusType.Poison) > 0);
+        SetAura(_freezeAura, "freeze", !IsDefeated && _freezeVisualTurns > 0 && IsStunned());
+
+        static void SetAura(AnimatedSprite2D sprite, StringName animation, bool active)
+        {
+            if (sprite == null || sprite.Visible == active) return;
+            sprite.Visible = active;
+            if (active) sprite.Play(animation);
+            else sprite.Stop();
+        }
     }
 
     private void SetGuardAura(bool active)
@@ -219,6 +261,8 @@ public partial class Unit : Node2D, ICombatTarget
                 _statuses.Remove(status);
             if (IsDefeated) break;
         }
+        if (_freezeVisualTurns > 0) _freezeVisualTurns--;
+        RefreshPotionAuras();
     }
 
     public bool IsStunned() => _statuses.Exists(s => s.Type == StatusEffect.StatusType.Stun);

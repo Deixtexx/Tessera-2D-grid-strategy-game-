@@ -39,6 +39,8 @@ internal static class MatchState
 			writer.Write(building.Footprint.Size.X);
 			writer.Write(building.Footprint.Size.Y);
 			writer.Write(building.CurrentHealth);
+			writer.Write(building.PotionSlot);
+			writer.Write(building.PotionBrewTurnsRemaining);
 		}
 
 		writer.Flush();
