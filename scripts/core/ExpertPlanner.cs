@@ -8,10 +8,14 @@ internal sealed class ExpertPlanner
     private const int BeamWidth = 7;
     private const int Depth = 4;
     private const int Finalists = 8;
+    private const double SearchGoldWeight = 0.65;
+    private const double GoldWeight = 1.2;
+    private const double ReplyWeight = 0.92;
     private const int Red = (int)UnitData.Faction.Enemy;
     private const int Blue = (int)UnitData.Faction.Player;
 
     private sealed record Plan(ExpertPosition.State State, ExpertPosition.Order[] Orders, double Score);
+    private readonly record struct ReplyRisk(double Penalty, int GoldLost, int CoreDamage);
     internal sealed record Decision(Unit Unit, Vector2I Cell, ExpertPosition.Action Action, AbilityData Ability);
     private readonly Grid _grid;
     private readonly MovementController _movement;
@@ -98,18 +102,28 @@ internal sealed class ExpertPlanner
                 ulong key = Fingerprint(state);
                 if (seen.TryGetValue(key, out int cheaper) && cheaper >= state.AP) return;
                 seen[key] = state.AP;
-                next.Add(new Plan(state, orders, Score(state)));
+                next.Add(new Plan(state, orders, Score(state) + GoldBalance(root, state) * SearchGoldWeight));
             }
         }
 
-        double hold = start.Score - Reply(root);
+        var hold = Reply(root);
         Plan winner = null;
-        double bestScore = hold;
+        double bestScore = start.Score - hold.Penalty - hold.GoldLost * GoldWeight;
         // Score actual reply lanes on the shortlist rather than treating every possible enemy shot as certain.
-        foreach (var plan in alternatives.OrderByDescending(plan => plan.Score)
-            .DistinctBy(plan => plan.Orders[0]).Take(Finalists))
+        var finalists = alternatives.OrderByDescending(plan => plan.Score)
+            .DistinctBy(plan => Fingerprint(plan.State))
+            .GroupBy(plan => plan.Orders[0]).Take(Finalists).SelectMany(group => group.Take(2))
+            .Select(plan => (Plan: plan, Reply: Reply(plan.State), Gold: GoldBalance(root, plan.State))).ToArray();
+        // Holding can already cost a unit. Compare the trade with that loss and with safer moves.
+        int bestBalance = finalists.Where(entry => entry.Reply.CoreDamage <= hold.CoreDamage)
+            .Select(entry => entry.Gold - entry.Reply.GoldLost).Append(-hold.GoldLost).Max();
+        foreach (var (plan, reply, gold) in finalists)
         {
-            double value = plan.Score - Reply(plan.State);
+            int balance = gold - reply.GoldLost;
+            if (gold > 0 && balance < Math.Min(0, bestBalance) && reply.CoreDamage >= hold.CoreDamage)
+                continue;
+
+            double value = plan.Score - gold * SearchGoldWeight - reply.Penalty + balance * GoldWeight;
             if (value <= bestScore + 0.05) continue;
             bestScore = value;
             winner = plan;
@@ -119,6 +133,18 @@ internal sealed class ExpertPlanner
     }
 
     private bool Won(ExpertPosition.State state) => state.Figures[_board.Cores[Blue]].HP == 0;
+
+    private int GoldBalance(ExpertPosition.State before, ExpertPosition.State after) =>
+        GoldLost(before, after, _theirs) - GoldLost(before, after, _ours);
+
+    private int GoldLost(ExpertPosition.State before, ExpertPosition.State after, int[] units)
+    {
+        int gold = 0;
+        foreach (int id in units)
+            if (before.Figures[id].HP > 0 && after.Figures[id].HP <= 0)
+                gold += _board.Pieces[id].Unit.Data.GoldCost;
+        return gold;
+    }
 
     private static bool HasEffect(ExpertPosition.State previous, ExpertPosition.State next, int actor)
     {
@@ -248,9 +274,11 @@ internal sealed class ExpertPlanner
         return (long)distance * unit.Data.MoveAPCostPerCell + unit.Data.AttackAPCost <= _grid.TurnManager.APPerTurn;
     }
 
-    private double Reply(ExpertPosition.State state)
+    private ReplyRisk Reply(ExpertPosition.State state)
     {
         double worst = 0;
+        int goldLost = 0;
+        int coreDamage = 0;
         double material = Material(state);
         int ownCore = _board.Cores[Red];
         var visibleLosses = new double[state.Figures.Length];
@@ -286,7 +314,7 @@ internal sealed class ExpertPlanner
                         if (cast.Kind != ExpertPosition.Action.Ability
                             || !spells.Contains(_board.Pieces[actor].Abilities[cast.Slot])) continue;
                         var result = _board.Apply(replyState, cast);
-                        worst = Math.Max(worst, material - Material(result));
+                        ConsiderReply(material - Material(result), GoldLost(state, result, _ours));
                     }
                 }
 
@@ -296,15 +324,24 @@ internal sealed class ExpertPlanner
                     if (hp <= 0 || _board.DistanceToAttack(actor, from, target, state) != 0
                         || !_board.CanShoot(state, actor, from, target)) return;
                     int damage = _board.Damage(state, target, unit.Data.AttackDamage) * hits;
-                    double loss = target == ownCore ? Math.Min(damage, hp) * 1.85 + (damage >= hp ? 620 : 0)
+                    bool hitsCore = target == ownCore;
+                    if (hitsCore) coreDamage = Math.Max(coreDamage, Math.Min(damage, hp));
+                    double loss = hitsCore ? Math.Min(damage, hp) * 1.85 + (damage >= hp ? 620 : 0)
                         : Math.Min(damage, hp) * 0.58 + (damage >= hp ? 22 : 0);
-                    worst = Math.Max(worst, loss);
+                    ConsiderReply(loss, !hitsCore && damage >= hp ? _board.Pieces[target].Unit.Data.GoldCost : 0);
                     visibleLosses[target] = Math.Max(visibleLosses[target], loss);
                 }
             }
         }
         double exposure = Math.Min(90, visibleLosses.Sum() - visibleLosses.Max());
-        return worst * 0.92 + exposure * 0.26;
+        return new ReplyRisk(worst * ReplyWeight + exposure * 0.26, goldLost, coreDamage);
+
+        void ConsiderReply(double loss, int gold)
+        {
+            if (loss * ReplyWeight + gold * GoldWeight <= worst * ReplyWeight + goldLost * GoldWeight) return;
+            worst = loss;
+            goldLost = gold;
+        }
     }
 
     private static int Taxicab(Vector2I first, Vector2I second) =>

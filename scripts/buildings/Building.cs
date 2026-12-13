@@ -13,8 +13,13 @@ public partial class Building : Node2D, ICombatTarget
         ? sprite.SpriteFrames.GetFrameTexture(sprite.Animation, 0)
         : Data.Portrait;
     internal Vector2 FootprintPixels { get; set; }
+    internal int PotionSlot { get; private set; } = -1;
+    internal int PotionBrewTurnsRemaining { get; private set; }
+    internal bool PotionReady => PotionSlot >= 0 && PotionBrewTurnsRemaining == 0;
+    internal PotionData CurrentPotion => PotionSlot >= 0 ? Data.Potions[PotionSlot] : null;
 
     public event Action HealthChanged;
+    internal event Action PotionChanged;
     public event Action<Building> Destroyed;
 
     private Node2D _visual;
@@ -54,6 +59,46 @@ public partial class Building : Node2D, ICombatTarget
 
     public bool CanReceiveDamage(DamageSource source) =>
         CurrentHealth > 0 && (!IsMainBuilding || source == DamageSource.BasicAttack);
+
+    internal bool StartBrewing(int slot)
+    {
+        if (CurrentHealth <= 0 || PotionSlot >= 0 || (uint)slot >= (uint)Data.Potions.Count
+            || Data.Potions[slot] == null) return false;
+        SetPotion(slot, Mathf.Max(1, Data.PotionBrewTurns));
+        return true;
+    }
+
+    internal void AdvanceBrewing()
+    {
+        if (CurrentHealth <= 0 || PotionBrewTurnsRemaining == 0) return;
+
+        if (PotionBrewTurnsRemaining == 1)
+            SetPotion(PotionSlot, 0);
+        else
+        {
+            PotionBrewTurnsRemaining--;
+            PotionChanged?.Invoke();
+        }
+    }
+
+    internal PotionData TakePotion()
+    {
+        if (CurrentHealth <= 0 || !PotionReady) return null;
+        var potion = CurrentPotion;
+        SetPotion(-1, 0);
+        return potion;
+    }
+
+    internal bool IsPotionBadgeAt(Vector2 worldPosition) =>
+        CurrentHealth > 0 && PotionReady && _visual is PotionStationVisual station && station.IsBadgeAt(worldPosition);
+
+    private void SetPotion(int slot, int turnsRemaining)
+    {
+        PotionSlot = slot;
+        PotionBrewTurnsRemaining = turnsRemaining;
+        if (_visual is PotionStationVisual station) station.ShowPotion(CurrentPotion, PotionReady);
+        PotionChanged?.Invoke();
+    }
 
     public int TakeDamage(int damage, DamageSource source)
     {

@@ -1,4 +1,5 @@
 using Godot;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -20,7 +21,16 @@ public partial class UnitDetailsUI : PanelContainer
     private HBoxContainer _abilityRow;
     private Label _passives;
     private Label _buildingInfo;
+    private VBoxContainer _potionBar;
+    private VBoxContainer _recipeButtons;
+    private Label _potionStatus;
+    private Button _throwPotion;
+    private bool _canUsePotions;
+    private int _potionGold;
     private Control[] _unitStats;
+
+    internal event Action<Building, int> BrewRequested;
+    internal event Action<Building> PotionThrowRequested;
 
     public override void _Ready()
     {
@@ -37,6 +47,14 @@ public partial class UnitDetailsUI : PanelContainer
         _abilityRow = _abilityBar.GetNode<HBoxContainer>("Scroll/Slots");
         _passives = content.GetNode<Label>("Passives");
         _buildingInfo = content.GetNode<Label>("BuildingInfo");
+        _potionBar = content.GetNode<VBoxContainer>("PotionBar");
+        _recipeButtons = _potionBar.GetNode<VBoxContainer>("Recipes");
+        _potionStatus = _potionBar.GetNode<Label>("Status");
+        _throwPotion = _potionBar.GetNode<Button>("ThrowPotion");
+        _throwPotion.Pressed += () =>
+        {
+            if (_target is Building building) PotionThrowRequested?.Invoke(building);
+        };
         _unitStats = new[]
         {
             content.GetNode<Control>("Attack"),
@@ -52,6 +70,7 @@ public partial class UnitDetailsUI : PanelContainer
         StopInspecting();
         _target = target;
         RebuildAbilitySlots(target as Unit);
+        _potionBar.Hide();
         if (target == null)
         {
             Hide();
@@ -99,6 +118,8 @@ public partial class UnitDetailsUI : PanelContainer
         _target.HealthChanged -= RefreshHealth;
         if (_target is Unit unit)
             unit.AbilityCooldownsChanged -= RefreshAbilities;
+        if (_target is Building building)
+            building.PotionChanged -= RefreshPotions;
     }
 
     private void RebuildAbilitySlots(Unit unit)
@@ -140,6 +161,59 @@ public partial class UnitDetailsUI : PanelContainer
         _access.Text = $"{role}  ·  {size.X}×{size.Y} кл.";
         _buildingInfo.Text = building.Data.Description;
         _buildingInfo.Visible = !string.IsNullOrEmpty(_buildingInfo.Text);
+        if (building.Data.Potions.Count == 0) return;
+
+        foreach (var child in _recipeButtons.GetChildren())
+        {
+            _recipeButtons.RemoveChild(child);
+            child.QueueFree();
+        }
+
+        for (int i = 0; i < building.Data.Potions.Count; i++)
+        {
+            int slot = i;
+            var potion = building.Data.Potions[slot];
+            var button = new Button
+            {
+                Text = $"{potion.PotionName} · {potion.GoldCost} зол.",
+                TooltipText = $"{potion.Description}\nОбласть {potion.AreaSize.X}×{potion.AreaSize.Y}",
+                Icon = potion.Icon,
+                ExpandIcon = true,
+                FocusMode = FocusModeEnum.None,
+                CustomMinimumSize = new Vector2(0, 34),
+                Alignment = HorizontalAlignment.Left
+            };
+            button.AddThemeConstantOverride("icon_max_width", 24);
+            button.Pressed += () => BrewRequested?.Invoke(building, slot);
+            _recipeButtons.AddChild(button);
+        }
+
+        building.PotionChanged += RefreshPotions;
+        _potionBar.Show();
+        RefreshPotions();
+    }
+
+    internal void SetPotionAccess(bool canUse, int gold)
+    {
+        _canUsePotions = canUse;
+        _potionGold = gold;
+        RefreshPotions();
+    }
+
+    private void RefreshPotions()
+    {
+        if (_target is not Building building || building.Data.Potions.Count == 0) return;
+
+        var potion = building.CurrentPotion;
+        _potionStatus.Text = potion == null ? $"Котёл пуст · варка {building.Data.PotionBrewTurns} х." : building.PotionReady
+            ? $"Готово · {potion.PotionName}"
+            : $"Варится · {potion.PotionName} ({building.PotionBrewTurnsRemaining} х.)";
+        _throwPotion.Visible = building.PotionReady && _canUsePotions;
+        _recipeButtons.Visible = potion == null && _canUsePotions;
+        if (!_recipeButtons.Visible) return;
+
+        for (int i = 0; i < building.Data.Potions.Count; i++)
+            _recipeButtons.GetChild<Button>(i).Disabled = building.Data.Potions[i].GoldCost > _potionGold;
     }
 
     private void RefreshHealth()

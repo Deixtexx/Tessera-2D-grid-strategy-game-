@@ -7,6 +7,7 @@
 [ext_resource type="SpriteFrames" path="res://assets/sprites/effects/damage_hit_frames.tres" id="6_hit"]
 [ext_resource type="SpriteFrames" path="res://assets/sprites/effects/knight_guard_aura_frames.tres" id="7_guard"]
 [ext_resource type="SpriteFrames" path="res://assets/sprites/effects/landing_dust_frames.tres" id="8_landing"]
+[ext_resource type="SpriteFrames" path="res://assets/sprites/effects/potion_effect_frames.tres" id="9_potions"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_health_track"]
 bg_color = Color(0.25, 0.12, 0.16, 1)
@@ -71,6 +72,30 @@ position = Vector2(0, 21)
 texture_filter = 1
 sprite_frames = ExtResource("8_landing")
 animation = &"impact"
+
+[node name="PoisonAura" type="AnimatedSprite2D" parent="."]
+visible = false
+z_index = 2
+texture_filter = 1
+position = Vector2(0, -5)
+sprite_frames = ExtResource("9_potions")
+animation = &"poison"
+
+[node name="FreezeAura" type="AnimatedSprite2D" parent="."]
+visible = false
+z_index = 3
+texture_filter = 1
+position = Vector2(0, -1)
+sprite_frames = ExtResource("9_potions")
+animation = &"freeze"
+
+[node name="PotionHeal" type="AnimatedSprite2D" parent="."]
+visible = false
+z_index = 4
+texture_filter = 1
+position = Vector2(0, -1)
+sprite_frames = ExtResource("9_potions")
+animation = &"heal"
 
 [node name="HealthBar" type="ProgressBar" parent="."]
 visible = false

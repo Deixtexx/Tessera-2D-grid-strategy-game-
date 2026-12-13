@@ -23,6 +23,7 @@ sources/0 = SubResource("TileSetAtlasSource_castle")
 
 [node name="MapSprite" parent="." index="0"]
 texture_filter = 1
+material = null
 position = Vector2(-280, -86)
 scale = Vector2(1.5, 1.5)
 texture = ExtResource("2_tower")

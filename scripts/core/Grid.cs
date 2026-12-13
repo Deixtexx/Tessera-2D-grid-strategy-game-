@@ -45,6 +45,8 @@ public partial class Grid : TileMapLayer
 	private TurnController _turn;
 	private HighlightController _highlight;
 	private DeploymentController _deployment;
+	private PotionController _potions;
+	private Building _potionThrowStation;
 	private OnlineSession _online;
 
 	public BuildingManager Buildings { get; private set; }
@@ -210,11 +212,19 @@ public partial class Grid : TileMapLayer
 		_turn = new TurnController(UnitManager, TurnManager);
 		Buildings = new BuildingManager(this);
 		_deployment = new DeploymentController(this);
+		_potions = new PotionController(this);
+		TurnManager.TurnStarted += _potions.OnTurnStarted;
+		if (UnitDetails != null)
+		{
+			UnitDetails.BrewRequested += RequestPotionBrew;
+			UnitDetails.PotionThrowRequested += BeginPotionThrow;
+		}
 		if (OnlineEnabled && !IsMatchAuthority)
 			_online = GetNode<OnlineSession>("/root/OnlineSession");
 		if (EndTurnButton != null) EndTurnButton.Pressed += RequestEndTurn;
 		if (MenuButton != null) MenuButton.Pressed += ReturnToMenu;
 		TurnManager.TurnChanged += RefreshTurnButton;
+		TurnManager.PaidPurchaseCompleted += PlayPurchaseSound;
 		RefreshTurnButton();
 
 		if (MainBuilding != null)
@@ -253,12 +263,28 @@ public partial class Grid : TileMapLayer
 	public override void _ExitTree()
 	{
 		if (IsInstanceValid(TurnManager))
+		{
 			TurnManager.TurnChanged -= RefreshTurnButton;
+			TurnManager.PaidPurchaseCompleted -= PlayPurchaseSound;
+			if (_potions != null) TurnManager.TurnStarted -= _potions.OnTurnStarted;
+		}
+		if (IsInstanceValid(UnitDetails))
+		{
+			UnitDetails.BrewRequested -= RequestPotionBrew;
+			UnitDetails.PotionThrowRequested -= BeginPotionThrow;
+		}
 		_online?.Detach(this);
+	}
+
+	private void PlayPurchaseSound(UnitData.Faction buyer)
+	{
+		if (!IsMatchAuthority && CanTakeLocalTurn && buyer == TurnManager.CurrentTeam)
+			GameAudio.Play(GameAudio.Effect.Purchase);
 	}
 
 	private void RefreshTurnButton()
 	{
+		RefreshPotionControls();
 		if (EndTurnButton == null) return;
 		EndTurnButton.Disabled = !CanIssueOrders;
 		EndTurnButton.Text = IsBotTurn ? "Ход бота…"
@@ -334,6 +360,11 @@ public partial class Grid : TileMapLayer
 		{
 			if (_deployment.IsActive)
 				_deployment.Cancel();
+			else if (_potionThrowStation != null)
+			{
+				_potionThrowStation = null;
+				ClearPreview();
+			}
 			else if (ControllableUnit != null)
 				_selection.SetMode(_selection.Mode == InteractionMode.Move
 					? InteractionMode.Attack : InteractionMode.Move);
@@ -352,7 +383,26 @@ public partial class Grid : TileMapLayer
 		}
 
 		Vector2I cell = LocalToMap(localEvent.Position);
+		if (CanIssueOrders && _potionThrowStation == null)
+		{
+			var worldPosition = ToGlobal(localEvent.Position);
+			var station = Buildings.GetPlacedBuildings().FirstOrDefault(building =>
+				building.Team == TurnManager.CurrentTeam && building.IsPotionBadgeAt(worldPosition));
+			if (station != null)
+			{
+				BeginPotionThrow(station);
+				GetViewport().SetInputAsHandled();
+				return;
+			}
+		}
 		if (!IsInsideBoard(cell)) return;
+		if (_potionThrowStation != null && CanIssueOrders)
+		{
+			var origin = _potionThrowStation.Footprint.Position;
+			SubmitAction(new MatchAction(ActionKind.ThrowPotion, cell.X, cell.Y, origin.X, origin.Y));
+			GetViewport().SetInputAsHandled();
+			return;
+		}
 
 		if (!CanTakeLocalTurn)
 		{
@@ -373,6 +423,18 @@ public partial class Grid : TileMapLayer
 		if (_deployment.IsActive)
 		{
 			_deployment.UpdatePreview(GetLocalMousePosition());
+			return;
+		}
+		if (_potionThrowStation != null)
+		{
+			var target = CellUnderMouse();
+			if (!CanIssueOrders || !IsInsideBoard(target) || !_potionThrowStation.PotionReady)
+				ClearPreview();
+			else if (_previewCell != target)
+			{
+				_previewCell = target;
+				_highlight.ShowPreviewCells(_potions.GetArea(_potionThrowStation.CurrentPotion, target));
+			}
 			return;
 		}
 
@@ -433,6 +495,33 @@ public partial class Grid : TileMapLayer
 	}
 
 	private void PlacePurchase(Vector2 mouseLocal) => SubmitAction(_deployment.GetPlacementAction(mouseLocal));
+
+	private bool CanUsePotionStation(Building station) => CanIssueOrders
+		&& IsInstanceValid(station) && station.CurrentHealth > 0 && station.Team == TurnManager.CurrentTeam;
+
+	private void RefreshPotionControls()
+	{
+		if (_selection?.SelectedTarget is Building station)
+			UnitDetails?.SetPotionAccess(CanUsePotionStation(station), TurnManager.GetGold(station.Team));
+	}
+
+	private void RequestPotionBrew(Building station, int slot)
+	{
+		if (!CanUsePotionStation(station)) return;
+		var origin = station.Footprint.Position;
+		_turn.CancelPending();
+		SubmitAction(new MatchAction(ActionKind.BrewPotion, FromX: origin.X, FromY: origin.Y, Slot: slot));
+	}
+
+	private void BeginPotionThrow(Building station)
+	{
+		if (!CanUsePotionStation(station) || !station.PotionReady) return;
+		_deployment.Cancel();
+		_turn.CancelPending();
+		_selection.Select(station);
+		_potionThrowStation = station;
+		MessageUI.ShowMessage($"{station.CurrentPotion.PotionName} · выберите клетку броска", Colors.Gold);
+	}
 
 	private void HandleMoveClick(Vector2I cell, ICombatTarget target)
 	{
@@ -518,6 +607,8 @@ public partial class Grid : TileMapLayer
 			if (!IsInsideBoard(cell)) return "Целиком разместите покупку на поле";
 			if (action.Kind is ActionKind.Recruit or ActionKind.Construct)
 				return ExecutePurchase(action, cell);
+			if (action.Kind is ActionKind.BrewPotion or ActionKind.ThrowPotion)
+				return await _potions.Execute(action, team, cell);
 
 			var unit = UnitManager.GetUnitAt(new Vector2I(action.FromX, action.FromY));
 			if (!IsInstanceValid(unit) || unit.Team != team || unit.CurrentHealth <= 0)
@@ -564,6 +655,8 @@ public partial class Grid : TileMapLayer
 			_deployment.Cancel();
 			MessageUI.ShowMessage("Размещено", Colors.Gold);
 		}
+		else if (action?.Kind == ActionKind.BrewPotion)
+			MessageUI.ShowMessage("Варка началась", Colors.Gold);
 		else
 			_selection.Deselect();
 	}
@@ -708,6 +801,7 @@ public partial class Grid : TileMapLayer
 
 	private void OnSelectionChanged()
 	{
+		_potionThrowStation = null;
 		_highlight.ClearAll();
 		_previewCell = null;
 		_reachableCosts = null;
@@ -715,6 +809,7 @@ public partial class Grid : TileMapLayer
 		var unit = _selection.SelectedUnit;
 		bool canControl = CanTakeLocalTurn && CanControl(unit);
 		UnitDetails?.Inspect(_selection.SelectedTarget, canControl);
+		RefreshPotionControls();
 		if (!canControl) return;
 
 		switch (_selection.Mode)

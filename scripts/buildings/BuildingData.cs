@@ -22,6 +22,8 @@ public partial class BuildingData : Resource
     public float HitScale { get; set; } = 1f;
     [Export] public Vector2I FootprintSize { get; set; } = Vector2I.One;
     [Export] public PackedScene VisualScene { get; set; }
+    [Export(PropertyHint.Range, "1,10,1,or_greater")] public int PotionBrewTurns { get; set; } = 1;
+    [Export] public Godot.Collections.Array<PotionData> Potions { get; set; } = new();
 
     public Vector2I GetFootprintSize() =>
         new(Mathf.Clamp(FootprintSize.X, 1, 2), Mathf.Clamp(FootprintSize.Y, 1, 2));

@@ -150,6 +150,8 @@ public class AbilityController
 
         void ResolveImpact()
         {
+            if (ability.ImpactShakeStrength > 0f && _grid.GetViewport().GetCamera2D() is ArenaCamera camera)
+                camera.Shake(ability.ImpactShakeStrength, ability.ImpactShakeDuration);
             ability.Sounds?.PlayImpact();
             ApplyEffects(caster, target, ability, targetCell);
         }

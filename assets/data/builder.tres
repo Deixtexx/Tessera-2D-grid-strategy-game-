@@ -5,12 +5,10 @@
 [ext_resource type="Resource" uid="uid://0b7vv1kbf5u6" path="res://assets/data/abilities/build_wall.tres" id="3_build"]
 [ext_resource type="Script" uid="uid://cj2vuqwudqbpn" path="res://scripts/passives/PassiveAbility.cs" id="3_fq214"]
 [ext_resource type="Script" uid="uid://dhsco7ypwxx4s" path="res://scripts/abilities/AbilityData.cs" id="4_ability"]
-
 [ext_resource type="Resource" path="res://assets/audio/profiles/builder_attack.tres" id="90_audio"]
 
 [resource]
 script = ExtResource("1_data")
-AttackSounds = ExtResource("90_audio")
 UnitName = "Builder"
 RecruitName = "Строитель"
 MaxPerTeam = 1
@@ -18,5 +16,6 @@ MoveAPCostPerCell = 2
 Visuals = ExtResource("2_visuals")
 AttackDamage = 18
 AttackImpactFrame = 2
+AttackSounds = ExtResource("90_audio")
 MaxHealth = 45
 Abilities = Array[ExtResource("4_ability")]([ExtResource("3_build")])

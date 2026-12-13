@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ccywou6tfbimd"
-path="res://.godot/imported/castle_square_clock_tower_aligned.png-521c8e68cc92427a7cca59389b79940d.ctex"
+uid="uid://doe5hofycdjf"
+path="res://.godot/imported/dojo_courtyard_water_mask.png-332c01a46e2220fcb510f8c8a752def0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/castle_square_clock_tower_aligned.png"
-dest_files=["res://.godot/imported/castle_square_clock_tower_aligned.png-521c8e68cc92427a7cca59389b79940d.ctex"]
+source_file="res://assets/sprites/dojo_courtyard_water_mask.png"
+dest_files=["res://.godot/imported/dojo_courtyard_water_mask.png-332c01a46e2220fcb510f8c8a752def0.ctex"]
 
 [params]
 

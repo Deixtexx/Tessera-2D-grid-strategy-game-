@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dpse6382hwdy4"
-path="res://.godot/imported/castle_raven_sheet.png-3674b20264a47ee8d4866b0c3a145722.ctex"
+uid="uid://d072llnb3nsx8"
+path="res://.godot/imported/dojo_lantern_courtyard_no_koi.png-3d30a344fdfef4244f67ed9b334181f2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/castle_raven_sheet.png"
-dest_files=["res://.godot/imported/castle_raven_sheet.png-3674b20264a47ee8d4866b0c3a145722.ctex"]
+source_file="res://assets/sprites/dojo_lantern_courtyard_no_koi.png"
+dest_files=["res://.godot/imported/dojo_lantern_courtyard_no_koi.png-3d30a344fdfef4244f67ed9b334181f2.ctex"]
 
 [params]
 

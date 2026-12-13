@@ -4,13 +4,11 @@
 [ext_resource type="Script" uid="uid://dmbihwhbo6odu" path="res://scripts/units/UnitData.cs" id="2_ncpxx"]
 [ext_resource type="Resource" uid="uid://biktwg4yl4eq8" path="res://assets/data/abilities/fireball.tres" id="2_onaj0"]
 [ext_resource type="Script" uid="uid://cj2vuqwudqbpn" path="res://scripts/passives/PassiveAbility.cs" id="3_6y5nj"]
-[ext_resource type="SpriteFrames" path="res://assets/sprites/units/mage_frames.tres" id="4_r0cd7"]
-
+[ext_resource type="SpriteFrames" uid="uid://v836sja07bdr" path="res://assets/sprites/units/mage_frames.tres" id="4_r0cd7"]
 [ext_resource type="Resource" path="res://assets/audio/profiles/mage_attack.tres" id="90_audio"]
 
 [resource]
 script = ExtResource("2_ncpxx")
-AttackSounds = ExtResource("90_audio")
 UnitName = "Mage"
 RecruitName = "Маг"
 GoldCost = 50
@@ -19,6 +17,7 @@ Visuals = ExtResource("4_r0cd7")
 Team = 1
 AttackDamage = 25
 AttackAPCost = 2
+AttackSounds = ExtResource("90_audio")
 MaxHealth = 40
 AttackPattern = Array[Vector2i]([Vector2i(1, 0), Vector2i(2, 0), Vector2i(-1, 0), Vector2i(-2, 0), Vector2i(0, -1), Vector2i(0, -2), Vector2i(0, 1), Vector2i(0, 2)])
 Abilities = Array[ExtResource("1_6o4yp")]([ExtResource("2_onaj0")])

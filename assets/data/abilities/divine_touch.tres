@@ -5,7 +5,6 @@
 [ext_resource type="Script" uid="uid://j2lkoesm7jyf" path="res://scripts/abilities/HealEffect.cs" id="2_23b60"]
 [ext_resource type="Script" uid="uid://dhsco7ypwxx4s" path="res://scripts/abilities/AbilityData.cs" id="2_df4qg"]
 [ext_resource type="SpriteFrames" uid="uid://celqgcuqn0h21" path="res://assets/sprites/effects/blessing_frames.tres" id="3_blessing"]
-
 [ext_resource type="Resource" path="res://assets/audio/profiles/blessing.tres" id="90_audio"]
 
 [sub_resource type="Resource" id="Resource_23b60"]
@@ -15,7 +14,6 @@ metadata/_custom_type_script = "uid://j2lkoesm7jyf"
 
 [resource]
 script = ExtResource("2_df4qg")
-Sounds = ExtResource("90_audio")
 AbilityName = "Blessing"
 Icon = ExtResource("1_icon")
 APCost = 3
@@ -23,6 +21,7 @@ CooldownTurns = 2
 Target = 1
 CastAnimation = "attack"
 ImpactFrame = 2
+Sounds = ExtResource("90_audio")
 TargetingPattern = Array[Vector2i]([Vector2i(1, 0), Vector2i(2, 0), Vector2i(3, 0), Vector2i(-1, 0), Vector2i(-2, 0), Vector2i(-3, 0), Vector2i(0, -1), Vector2i(0, -2), Vector2i(0, -3), Vector2i(0, 1), Vector2i(0, 2), Vector2i(0, 3), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(2, 2), Vector2i(-2, -2), Vector2i(2, -2), Vector2i(-2, 2)])
 Effects = Array[ExtResource("1_u32vt")]([SubResource("Resource_23b60")])
 VfxFrames = ExtResource("3_blessing")

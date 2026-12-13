@@ -1,0 +1,250 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/effects/potion_effect_sheet.png" id="1_sheet"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_heal_0"]
+atlas = ExtResource("1_sheet")
+region = Rect2(0, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_heal_1"]
+atlas = ExtResource("1_sheet")
+region = Rect2(64, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_heal_2"]
+atlas = ExtResource("1_sheet")
+region = Rect2(128, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_heal_3"]
+atlas = ExtResource("1_sheet")
+region = Rect2(192, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_heal_4"]
+atlas = ExtResource("1_sheet")
+region = Rect2(256, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_heal_5"]
+atlas = ExtResource("1_sheet")
+region = Rect2(320, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_heal_6"]
+atlas = ExtResource("1_sheet")
+region = Rect2(384, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_heal_7"]
+atlas = ExtResource("1_sheet")
+region = Rect2(448, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_freeze_0"]
+atlas = ExtResource("1_sheet")
+region = Rect2(0, 64, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_freeze_1"]
+atlas = ExtResource("1_sheet")
+region = Rect2(64, 64, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_freeze_2"]
+atlas = ExtResource("1_sheet")
+region = Rect2(128, 64, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_freeze_3"]
+atlas = ExtResource("1_sheet")
+region = Rect2(192, 64, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_freeze_4"]
+atlas = ExtResource("1_sheet")
+region = Rect2(256, 64, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_freeze_5"]
+atlas = ExtResource("1_sheet")
+region = Rect2(320, 64, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_freeze_6"]
+atlas = ExtResource("1_sheet")
+region = Rect2(384, 64, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_freeze_7"]
+atlas = ExtResource("1_sheet")
+region = Rect2(448, 64, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_poison_0"]
+atlas = ExtResource("1_sheet")
+region = Rect2(0, 128, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_poison_1"]
+atlas = ExtResource("1_sheet")
+region = Rect2(64, 128, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_poison_2"]
+atlas = ExtResource("1_sheet")
+region = Rect2(128, 128, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_poison_3"]
+atlas = ExtResource("1_sheet")
+region = Rect2(192, 128, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_poison_4"]
+atlas = ExtResource("1_sheet")
+region = Rect2(256, 128, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_poison_5"]
+atlas = ExtResource("1_sheet")
+region = Rect2(320, 128, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_poison_6"]
+atlas = ExtResource("1_sheet")
+region = Rect2(384, 128, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_poison_7"]
+atlas = ExtResource("1_sheet")
+region = Rect2(448, 128, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_puddle_0"]
+atlas = ExtResource("1_sheet")
+region = Rect2(0, 192, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_puddle_1"]
+atlas = ExtResource("1_sheet")
+region = Rect2(64, 192, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_puddle_2"]
+atlas = ExtResource("1_sheet")
+region = Rect2(128, 192, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_puddle_3"]
+atlas = ExtResource("1_sheet")
+region = Rect2(192, 192, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_puddle_4"]
+atlas = ExtResource("1_sheet")
+region = Rect2(256, 192, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_puddle_5"]
+atlas = ExtResource("1_sheet")
+region = Rect2(320, 192, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_puddle_6"]
+atlas = ExtResource("1_sheet")
+region = Rect2(384, 192, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_puddle_7"]
+atlas = ExtResource("1_sheet")
+region = Rect2(448, 192, 64, 64)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_heal_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_heal_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_heal_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_heal_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_heal_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_heal_5")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_heal_6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_heal_7")
+}],
+"loop": false,
+"name": &"heal",
+"speed": 14.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_freeze_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_freeze_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_freeze_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_freeze_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_freeze_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_freeze_5")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_freeze_6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_freeze_7")
+}],
+"loop": true,
+"name": &"freeze",
+"speed": 9.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_poison_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_poison_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_poison_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_poison_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_poison_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_poison_5")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_poison_6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_poison_7")
+}],
+"loop": true,
+"name": &"poison",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_puddle_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_puddle_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_puddle_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_puddle_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_puddle_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_puddle_5")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_puddle_6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_puddle_7")
+}],
+"loop": true,
+"name": &"puddle",
+"speed": 10.0
+}]

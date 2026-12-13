@@ -37,4 +37,8 @@ public partial class AbilityData : Resource
     public float ImpactScale { get; set; } = 1f;
     [Export] public Vector2 ImpactOffset { get; set; } = Vector2.Zero;
     [Export] public Godot.Collections.Array<float> ImpactRotationsDegrees { get; set; } = new();
+    [Export(PropertyHint.Range, "0,24,0.5,suffix:px")]
+    public float ImpactShakeStrength { get; set; }
+    [Export(PropertyHint.Range, "0,1,0.01,suffix:s")]
+    public float ImpactShakeDuration { get; set; } = 0.25f;
 }
