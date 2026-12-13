@@ -7,8 +7,11 @@
 [ext_resource type="Resource" uid="uid://bidsyahanh03s" path="res://assets/data/passives/vampirism.tres" id="4_agqec"]
 [ext_resource type="SpriteFrames" uid="uid://bguvvdmdx56pp" path="res://assets/sprites/units/thug_frames.tres" id="5_agqec"]
 
+[ext_resource type="Resource" path="res://assets/audio/profiles/thief_attack.tres" id="90_audio"]
+
 [resource]
 script = ExtResource("1_6dlik")
+AttackSounds = ExtResource("90_audio")
 UnitName = "Thug"
 RecruitName = "Вор"
 MoveAPCostPerCell = 2

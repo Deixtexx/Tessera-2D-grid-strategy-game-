@@ -6,8 +6,11 @@
 [ext_resource type="Script" uid="uid://cj2vuqwudqbpn" path="res://scripts/passives/PassiveAbility.cs" id="3_6y5nj"]
 [ext_resource type="SpriteFrames" path="res://assets/sprites/units/mage_frames.tres" id="4_r0cd7"]
 
+[ext_resource type="Resource" path="res://assets/audio/profiles/mage_attack.tres" id="90_audio"]
+
 [resource]
 script = ExtResource("2_ncpxx")
+AttackSounds = ExtResource("90_audio")
 UnitName = "Mage"
 RecruitName = "Маг"
 GoldCost = 50

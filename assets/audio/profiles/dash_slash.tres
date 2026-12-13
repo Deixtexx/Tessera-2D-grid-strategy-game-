@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ActionSounds" format=3]
+
+[ext_resource type="Script" path="res://scripts/audio/ActionSounds.cs" id="1_script"]
+[ext_resource type="AudioStream" path="res://assets/audio/generated/thief_dash.wav" id="cue_launch"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/slice.mp3" id="cue_impact"]
+
+[resource]
+script = ExtResource("1_script")
+Launch = ExtResource("cue_launch")
+Impact = ExtResource("cue_impact")

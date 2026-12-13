@@ -34,6 +34,7 @@ public partial class UnitData : Resource
     // -1 — урон после завершения анимации, 0 — первый кадр.
     [Export(PropertyHint.Range, "-1,30,1,or_greater")]
     public int AttackImpactFrame { get; set; } = -1;
+    [Export] public ActionSounds AttackSounds { get; set; }
     [Export] public int MaxHealth { get; set; } = 30;
 
     // Паттерн атаки: смещения относительно позиции юнита

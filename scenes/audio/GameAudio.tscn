@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/audio/GameAudio.cs" id="1_audio"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/menu.ogg" id="MenuTrack"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/battle.ogg" id="BattleTrack"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/hit.wav" id="Hit"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/unit_hurt.wav" id="Hurt"]
+[ext_resource type="AudioStream" path="res://assets/audio/generated/knight_shield_block.wav" id="ShieldBlock"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/unit_move.wav" id="Move"]
+[ext_resource type="AudioStream" path="res://assets/audio/generated/unit_glide.wav" id="Glide"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/unit_place.wav" id="UnitPlace"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/building_place.wav" id="BuildingPlace"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/coin_purchase.wav" id="Purchase"]
+[ext_resource type="AudioStream" path="res://assets/audio/generated/sphere_glass_hit.wav" id="GlassHit"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/throne_fall.wav" id="SphereBreak"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/victory.wav" id="Victory"]
+[ext_resource type="AudioStream" path="res://assets/audio/generated/defeat.wav" id="Defeat"]
+[ext_resource type="AudioStream" path="res://assets/audio/generated/ui_button_click.wav" id="ButtonClick"]
+[ext_resource type="AudioStream" path="res://assets/audio/generated/ui_button_hover.wav" id="ButtonHover"]
+
+[node name="GameAudio" type="Node"]
+script = ExtResource("1_audio")
+MenuTrack = ExtResource("MenuTrack")
+BattleTrack = ExtResource("BattleTrack")
+Hit = ExtResource("Hit")
+Hurt = ExtResource("Hurt")
+ShieldBlock = ExtResource("ShieldBlock")
+Move = ExtResource("Move")
+Glide = ExtResource("Glide")
+UnitPlace = ExtResource("UnitPlace")
+BuildingPlace = ExtResource("BuildingPlace")
+Purchase = ExtResource("Purchase")
+GlassHit = ExtResource("GlassHit")
+SphereBreak = ExtResource("SphereBreak")
+Victory = ExtResource("Victory")
+Defeat = ExtResource("Defeat")
+ButtonClick = ExtResource("ButtonClick")
+ButtonHover = ExtResource("ButtonHover")

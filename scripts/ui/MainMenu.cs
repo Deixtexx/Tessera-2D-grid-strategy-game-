@@ -32,7 +32,10 @@ public partial class MainMenu : Control
         AnimateButton(_settingsButton);
 
         _settings.Load(SettingsPath);
-        ApplyVolume((double)_settings.GetValue("audio", "volume", 0.8));
+        GameAudio.SetVolume(GameAudio.MasterBus, ReadVolume("volume", GameAudio.DefaultMaster));
+        GameAudio.SetVolume(GameAudio.MusicBus, ReadVolume("music", GameAudio.DefaultMusic));
+        GameAudio.SetVolume(GameAudio.EffectsBus, ReadVolume("effects", GameAudio.DefaultEffects));
+        GameAudio.PlayMusic(GameAudio.Music.Menu);
         if ((bool)_settings.GetValue("display", "fullscreen", false))
             GetWindow().Mode = Window.ModeEnum.Fullscreen;
         if (_online.Notice != null) ShowOnline();
@@ -73,7 +76,7 @@ public partial class MainMenu : Control
 
         if (_online.Code != null)
         {
-            var code = AddText(_online.Code);
+            var code = AddText(_online.DisplayCode);
             code.AddThemeColorOverride("font_color", new Color("#ffcb77"));
             code.AddThemeFontSizeOverride("font_size", 40);
             var status = AddText(_online.Notice);
@@ -83,6 +86,15 @@ public partial class MainMenu : Control
                 status.Text = "Приглашение скопировано. Ждём друга…";
             }, primary: true);
             AddButton("Закрыть комнату", LeaveOnline);
+        }
+        else if (_online.InvitationServer is { } server)
+        {
+            AddText("В приглашении указан другой сервер.");
+            var address = AddText(server.GetLeftPart(UriPartial.Authority));
+            address.CustomMinimumSize = new Vector2(388, 0);
+            address.AutowrapMode = TextServer.AutowrapMode.Arbitrary;
+            AddButton("Подключиться к этому серверу", _online.ConfirmInvitation, primary: true);
+            AddButton("Отмена", _online.Disconnect);
         }
         else if (_online.Connecting)
         {
@@ -140,9 +152,9 @@ public partial class MainMenu : Control
     private void ShowDifficulty()
     {
         StartPage("Сложность");
-        AddButton("Лёгкий", () => StartMatch(BotDifficulty.Easy), "Небольшой отряд и простые атаки");
-        AddButton("Средний", () => StartMatch(BotDifficulty.Normal), "Способности, лечение и более крупный отряд");
-        AddButton("Эксперт", () => StartMatch(BotDifficulty.Expert), "Приоритет уязвимых целей и защита своей сферы");
+        AddButton("Лёгкий", () => StartMatch(BotDifficulty.Easy), "Малый отряд, обычные атаки и отход из-под удара");
+        AddButton("Средний", () => StartMatch(BotDifficulty.Normal), "Лечение, способности и оценка ответных атак");
+        AddButton("Эксперт", () => StartMatch(BotDifficulty.Expert), "Планирует серии действий, оценивает ответ и прикрывает сферу");
         AddBack();
         RevealPage();
     }
@@ -181,17 +193,9 @@ public partial class MainMenu : Control
     private void ShowSettings()
     {
         StartPage("Настройки");
-        var volume = (double)_settings.GetValue("audio", "volume", 0.8);
-        var volumeLabel = AddText($"Громкость · {volume:P0}");
-        var slider = new HSlider { MinValue = 0, MaxValue = 1, Step = 0.05, Value = volume,
-            CustomMinimumSize = new Vector2(0, 38), MouseDefaultCursorShape = CursorShape.PointingHand };
-        slider.ValueChanged += value =>
-        {
-            ApplyVolume(value);
-            volumeLabel.Text = $"Громкость · {value:P0}";
-            SaveSetting("audio", "volume", value);
-        };
-        _content.AddChild(slider);
+        AddVolumeSlider("Общая громкость", "volume", GameAudio.MasterBus, GameAudio.DefaultMaster);
+        AddVolumeSlider("Музыка", "music", GameAudio.MusicBus, GameAudio.DefaultMusic);
+        AddVolumeSlider("Звуки", "effects", GameAudio.EffectsBus, GameAudio.DefaultEffects);
 
         var fullscreen = new CheckButton
         {
@@ -208,6 +212,26 @@ public partial class MainMenu : Control
         _content.AddChild(fullscreen);
         AddBack();
         RevealPage();
+    }
+
+    private double ReadVolume(string key, double fallback) => (double)_settings.GetValue("audio", key, fallback);
+
+    private void AddVolumeSlider(string label, string key, string bus, double fallback)
+    {
+        double volume = ReadVolume(key, fallback);
+        var valueLabel = AddText($"{label} · {volume:P0}");
+        var slider = new HSlider
+        {
+            MinValue = 0, MaxValue = 1, Step = 0.05, Value = volume,
+            CustomMinimumSize = new Vector2(0, 38), MouseDefaultCursorShape = CursorShape.PointingHand
+        };
+        slider.ValueChanged += value =>
+        {
+            GameAudio.SetVolume(bus, value);
+            valueLabel.Text = $"{label} · {value:P0}";
+            SaveSetting("audio", key, value);
+        };
+        _content.AddChild(slider);
     }
 
     private void ShowInformation(string title, string message)
@@ -268,8 +292,8 @@ public partial class MainMenu : Control
             button.AddThemeColorOverride("font_color", new Color("#ffcf7e"));
         }
         if (!primary) button.AddThemeFontSizeOverride("font_size", 23);
-        button.Pressed += selected;
         _content.AddChild(button);
+        button.Pressed += selected;
         _firstButton ??= button;
         AnimateButton(button);
     }
@@ -303,12 +327,6 @@ public partial class MainMenu : Control
             _starting = false;
             ShowInformation("Арена недоступна", "Не удалось запустить бой.");
         }
-    }
-
-    private static void ApplyVolume(double volume)
-    {
-        AudioServer.SetBusMute(0, volume <= 0);
-        AudioServer.SetBusVolumeDb(0, Mathf.LinearToDb((float)Math.Max(0.001, volume)));
     }
 
     private void SaveSetting(string section, string key, Variant value)

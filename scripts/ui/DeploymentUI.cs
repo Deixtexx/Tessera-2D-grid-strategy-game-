@@ -66,8 +66,8 @@ public partial class DeploymentUI : PanelContainer
             TooltipText = tooltip
         };
         button.AddThemeFontSizeOverride("font_size", 17);
-        button.Pressed += select;
         container.AddChild(button);
+        button.Pressed += select;
         _offers.Add((button, price, recruit));
     }
 

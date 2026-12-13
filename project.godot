@@ -17,6 +17,7 @@ config/icon="res://icon.svg"
 
 [autoload]
 
+GameAudio="*res://scenes/audio/GameAudio.tscn"
 OnlineSession="*res://scripts/online/OnlineSession.cs"
 
 [display]

@@ -16,6 +16,7 @@ public partial class AbilityData : Resource
     // Кадр, который запускает эффект, полёт снаряда или рывок.
     [Export(PropertyHint.Range, "0,30,1,or_greater")]
     public int ImpactFrame { get; set; }
+    [Export] public ActionSounds Sounds { get; set; }
 
     // Где можно выбрать цель (ограничение дальности)
     [Export]

@@ -6,8 +6,11 @@
 [ext_resource type="Script" uid="uid://cj2vuqwudqbpn" path="res://scripts/passives/PassiveAbility.cs" id="3_472l8"]
 [ext_resource type="SpriteFrames" uid="uid://dt7btv785njwt" path="res://assets/sprites/units/healer_frames.tres" id="4_472l8"]
 
+[ext_resource type="Resource" path="res://assets/audio/profiles/healer_attack.tres" id="90_audio"]
+
 [resource]
 script = ExtResource("2_uou4h")
+AttackSounds = ExtResource("90_audio")
 UnitName = "Healer"
 RecruitName = "Целитель"
 GoldCost = 45

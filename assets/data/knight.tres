@@ -6,8 +6,11 @@
 [ext_resource type="SpriteFrames" uid="uid://ctj8strwkotf7" path="res://assets/sprites/units/knight_frames.tres" id="3_457k3"]
 [ext_resource type="Resource" path="res://assets/data/abilities/raise_shield.tres" id="4_shield"]
 
+[ext_resource type="Resource" path="res://assets/audio/profiles/knight_attack.tres" id="90_audio"]
+
 [resource]
 script = ExtResource("1_ub2no")
+AttackSounds = ExtResource("90_audio")
 UnitName = "Knight"
 RecruitName = "Рыцарь"
 GoldCost = 50
